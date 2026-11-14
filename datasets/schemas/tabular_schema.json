@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TabularDatasetSchema",
+  "type": "object",
+  "required": [
+    "dataset_id",
+    "feature_names",
+    "target_name",
+    "feature_types",
+    "n_samples"
+  ],
+  "properties": {
+    "dataset_id": {
+      "type": "string"
+    },
+    "feature_names": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "target_name": {
+      "type": "string"
+    },
+    "feature_types": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "continuous",
+          "categorical",
+          "binary"
+        ]
+      }
+    },
+    "n_samples": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "class_labels": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    }
+  }
+}

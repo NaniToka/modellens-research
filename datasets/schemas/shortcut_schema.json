@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ShortcutBenchmarkSchema",
+  "type": "object",
+  "required": [
+    "dataset_id",
+    "stable_features",
+    "spurious_features",
+    "nuisance_features",
+    "train_spurious_corr",
+    "test_spurious_corr"
+  ],
+  "properties": {
+    "dataset_id": {
+      "type": "string"
+    },
+    "stable_features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "spurious_features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "nuisance_features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "train_spurious_corr": {
+      "type": "number",
+      "minimum": -1.0,
+      "maximum": 1.0
+    },
+    "test_spurious_corr": {
+      "type": "number",
+      "minimum": -1.0,
+      "maximum": 1.0
+    }
+  }
+}
