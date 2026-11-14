@@ -1,0 +1,8 @@
+Framework,Arch Diversity,Multi-Explainer,Stability Metrics,Calibration,Shift Scenarios,Shortcut Reversal,Error Detection,Selective Prediction
+Guo et al. (2017),No,No,No,Yes,No,No,No,No
+Alvarez-Melis et al. (2018),No,No,Yes,No,No,No,No,No
+Geirhos et al. (2020),Yes,No,No,No,Yes,Yes,No,No
+Lakshminarayanan et al. (2017),No,No,No,Yes,Yes,No,No,No
+KDD Explanatory Monitor (2024),No,Yes,No,No,Yes,No,No,No
+Springer Audit Study (2026),Yes,Yes,No,Yes,Yes,No,Yes,No
+ModelLens (Ours),Yes,Yes,Yes,Yes,Yes,Yes,Yes,Yes
