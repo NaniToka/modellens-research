@@ -1,0 +1,9 @@
+name: "synthetic_shortcut"
+n_samples: 2000
+n_stable: 4
+n_spurious: 2
+n_nuisance: 4
+train_spurious_corr: 0.90
+test_spurious_corr: -0.90
+noise_std: 0.1
+random_seed: 42

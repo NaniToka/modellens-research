@@ -1,0 +1,6 @@
+name: "credit_fraud"
+n_samples: 5000
+target_col: "Class"
+imbalance_ratio: 0.002
+test_size: 0.20
+random_seed: 42
