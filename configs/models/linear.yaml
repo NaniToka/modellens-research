@@ -1,0 +1,6 @@
+model_type: "logistic_regression"
+hyperparameters:
+  lr: 0.05
+  n_iter: 300
+  l2_reg: 0.001
+random_seed: 42
