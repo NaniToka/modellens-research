@@ -1,0 +1,16 @@
+name: "explanation_stability_benchmark"
+model_types:
+  - "logistic_regression"
+  - "random_forest"
+  - "gradient_boosting"
+  - "mlp"
+explainer_types:
+  - "kernel_shap"
+  - "lime"
+noise_levels:
+  - 0.01
+  - 0.05
+  - 0.10
+  - 0.20
+n_eval_samples: 50
+random_seed: 42
