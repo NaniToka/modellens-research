@@ -1,0 +1,13 @@
+name: "probability_calibration_benchmark"
+calibrators:
+  - "uncalibrated"
+  - "platt_scaling"
+  - "isotonic_regression"
+  - "temperature_scaling"
+n_bins: 10
+metrics:
+  - "ece"
+  - "mce"
+  - "brier_score"
+  - "nll"
+random_seed: 42
