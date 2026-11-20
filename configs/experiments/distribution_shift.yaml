@@ -1,0 +1,12 @@
+name: "distribution_shift_experiments"
+shift_types:
+  - "covariate"
+  - "label"
+  - "concept"
+noise_severities:
+  - 0.05
+  - 0.10
+  - 0.25
+  - 0.50
+anomaly_detector: "mahalanobis"
+random_seed: 42
