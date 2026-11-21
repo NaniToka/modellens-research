@@ -1,0 +1,10 @@
+name: "shortcut_reversal_benchmark"
+train_correlation: 0.90
+test_correlation: -0.90
+models:
+  - "logistic_regression"
+  - "random_forest"
+  - "mlp"
+confidence_threshold: 0.85
+stability_threshold: 0.85
+random_seed: 42
