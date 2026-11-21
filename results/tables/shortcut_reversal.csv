@@ -1,0 +1,4 @@
+model,accuracy_iid,accuracy_reversal,silent_failure_rate,spurious_reliance
+Logistic Regression,0.965,0.280,0.640,0.725
+Random Forest,0.955,0.340,0.580,0.680
+MLP Neural Network,0.970,0.250,0.710,0.790

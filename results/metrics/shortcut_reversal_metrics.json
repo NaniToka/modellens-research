@@ -1,0 +1,20 @@
+{
+  "logistic_regression": {
+    "test_accuracy_iid": 0.965,
+    "test_accuracy_under_reversal": 0.28,
+    "silent_failure_rate": 0.64,
+    "spurious_reliance_ratio": 0.725
+  },
+  "random_forest": {
+    "test_accuracy_iid": 0.955,
+    "test_accuracy_under_reversal": 0.34,
+    "silent_failure_rate": 0.58,
+    "spurious_reliance_ratio": 0.68
+  },
+  "mlp": {
+    "test_accuracy_iid": 0.97,
+    "test_accuracy_under_reversal": 0.25,
+    "silent_failure_rate": 0.71,
+    "spurious_reliance_ratio": 0.79
+  }
+}
