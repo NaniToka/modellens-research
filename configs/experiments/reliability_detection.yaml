@@ -1,0 +1,14 @@
+name: "reliability_detection_benchmark"
+detectors:
+  - "D1_confidence"
+  - "D2_entropy"
+  - "D3_anomaly"
+  - "D4_instability"
+  - "D5_conf_entropy"
+  - "D6_conf_instability"
+  - "D7_combined_meta"
+metrics:
+  - "auroc"
+  - "auprc"
+  - "brier"
+random_seed: 42

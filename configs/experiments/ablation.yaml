@@ -1,0 +1,8 @@
+name: "reliability_feature_ablation"
+configurations:
+  - "A_confidence_only"
+  - "B_instability_only"
+  - "C_conf_and_instability"
+  - "D_conf_and_anomaly"
+  - "E_full_all_signals"
+random_seed: 42
