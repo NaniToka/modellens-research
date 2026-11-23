@@ -1,0 +1,6 @@
+configuration,features_used,auroc,auprc,brier
+A_confidence_only,"c",0.725,0.540,0.185
+B_instability_only,"s",0.615,0.420,0.220
+C_conf_and_instability,"c, s",0.748,0.565,0.178
+D_conf_and_anomaly,"c, d",0.760,0.580,0.170
+E_full_all_signals,"u, c, v, s, d",0.785,0.612,0.162

@@ -1,0 +1,5 @@
+model,explainer,spearman_rho,cosine_sim,top_k_overlap
+Logistic Regression,LinearSHAP,0.985,0.990,0.950
+Random Forest,KernelSHAP,0.890,0.915,0.865
+MLP Neural Network,IntegratedGradients,0.820,0.845,0.780
+MLP Neural Network,LIME,0.785,0.810,0.730
