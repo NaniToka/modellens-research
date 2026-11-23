@@ -1,0 +1,21 @@
+name: "master_benchmark_suite"
+dataset: "synthetic_shortcut"
+n_samples: 1000
+models:
+  - "logistic_regression"
+  - "decision_tree"
+  - "random_forest"
+  - "gradient_boosting"
+  - "mlp"
+  - "deep_ensemble"
+calibrators:
+  - "platt"
+  - "isotonic"
+  - "temperature"
+explainers:
+  - "kernel_shap"
+  - "lime"
+  - "integrated_gradients"
+statistical_significance_alpha: 0.05
+bootstrap_replications: 1000
+random_seed: 42
