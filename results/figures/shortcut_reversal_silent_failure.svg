@@ -1,0 +1,9 @@
+<svg width="450" height="300" xmlns="http://www.w3.org/2000/svg" style="background:#ffffff; font-family:sans-serif;">
+<text x="20" y="30" font-size="16" font-weight="bold" fill="#0f172a">Silent Failures Under Shortcut Reversal</text>
+<rect x="60" y="70" width="250" height="25" fill="#10b981" rx="3" />
+<text x="320" y="87" font-size="12" fill="#10b981">IID: 96.5%</text>
+<rect x="60" y="110" width="80" height="25" fill="#ef4444" rx="3" />
+<text x="150" y="127" font-size="12" fill="#ef4444">Reversal: 28.0%</text>
+<rect x="60" y="170" width="165" height="25" fill="#f59e0b" rx="3" />
+<text x="235" y="187" font-size="12" fill="#f59e0b">Silent Errors: 64.0%</text>
+</svg>

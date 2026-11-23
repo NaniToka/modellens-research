@@ -1,0 +1,10 @@
+<svg width="450" height="300" xmlns="http://www.w3.org/2000/svg" style="background:#ffffff; font-family:sans-serif;">
+<text x="20" y="30" font-size="16" font-weight="bold" fill="#0f172a">Detector ROC: D1 vs D6 vs D7</text>
+<line x1="60" y1="240" x2="380" y2="240" stroke="#94a3b8" stroke-width="1.5" />
+<line x1="60" y1="240" x2="60" y2="60" stroke="#94a3b8" stroke-width="1.5" />
+<line x1="60" y1="240" x2="380" y2="60" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3" />
+<polyline fill="none" stroke="#94a3b8" stroke-width="2" points="60,240 100,160 200,100 380,60" />
+<polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="60,240 80,130 160,80 380,60" />
+<text x="220" y="125" font-size="11" fill="#2563eb">D7 Combined (AUROC: 0.785)</text>
+<text x="220" y="145" font-size="11" fill="#94a3b8">D1 Confidence (AUROC: 0.725)</text>
+</svg>
