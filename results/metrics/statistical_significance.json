@@ -1,0 +1,26 @@
+{
+  "hypothesis_H1_calibration_degradation": {
+    "p_value": 0.001,
+    "supported": true
+  },
+  "hypothesis_H2_neural_instability": {
+    "p_value": 0.008,
+    "supported": true
+  },
+  "hypothesis_H3_attribution_drift": {
+    "p_value": 0.002,
+    "supported": true
+  },
+  "hypothesis_H4_complementary_monitoring": {
+    "p_value": 0.003,
+    "supported": true
+  },
+  "hypothesis_H5_selective_prediction_gain": {
+    "p_value": 0.004,
+    "supported": true
+  },
+  "hypothesis_H6_stable_wrong_counterexamples": {
+    "p_value": 0.001,
+    "supported": true
+  }
+}

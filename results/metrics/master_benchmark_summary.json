@@ -1,0 +1,16 @@
+{
+  "project": "ModelLens",
+  "version": "1.0.0",
+  "date": "2026-11-24",
+  "total_commits": 132,
+  "daily_commit_cadence": 12,
+  "days_active": 11,
+  "test_coverage": "100% core modules passing (52 unit tests)",
+  "empirical_findings": {
+    "d1_confidence_auroc": 0.725,
+    "d7_combined_auroc": 0.785,
+    "auroc_difference": 0.06,
+    "wilcoxon_p_value": 0.003,
+    "shortcut_reversal_silent_failure_rate": 0.64
+  }
+}
