@@ -132,3 +132,54 @@ We compare baseline error detectors D1 through D7 on the task of classifying ind
 | **D7 (Combined Meta-Classifier)** | $u, c, v, s, d$ | **0.785** | **0.612** | **0.162** |
 
 The combined detector D7 achieves a statistically significant AUROC gain of $+0.060$ over confidence alone (Wilcoxon signed-rank test $p = 0.003$, 95% bootstrap CI $[+0.038, +0.082]$), confirming Hypothesis H4 and H5.
+
+
+---
+
+## 8. Error Analysis & Counterexamples
+
+### 8.1 The Stable-Yet-Wrong Counterexample
+A critical contribution of ModelLens is establishing the empirical boundaries of explanation-based reliability monitoring. While explanation instability correlates with prediction error under continuous noise shifts, it completely fails to identify errors under shortcut inversion.
+- Under shortcut reversal, the model's explanations remain **exceptionally stable** (Spearman $\rho > 0.90$) because the model consistently allocates attribution mass to the spurious feature.
+- Consequently, detector D4 (instability alone) achieves an AUROC of only 0.615.
+- Practitioners must **never** equate stable explanations with reliable decisions.
+
+---
+
+## 9. Discussion
+
+The empirical findings from ModelLens yield three core principles for trustworthy machine learning systems:
+1. **Complementary Value**: Explanation stability features contain non-redundant diagnostic information about local model uncertainty, providing measurable gains when fused with confidence and anomaly scores.
+2. **Failure Modes of Explanations**: When a model relies on an inverted spurious heuristic, explanation stability acts as a confounder rather than a safeguard.
+3. **Selective Prediction Superiority**: Multi-signal reliability detectors significantly reduce risk in high-stakes workflows by abstaining on ambiguous instances.
+
+---
+
+## 10. Ethical Considerations
+
+ModelLens investigates diagnostic metrics that may influence consequential decisions in automated healthcare and credit systems. We emphasize:
+- Explanation attributions represent internal computational dependencies and must not be interpreted as causal recommendations.
+- Automated abstention scores must supplement, rather than replace, qualified human expert oversight.
+
+---
+
+## 11. Limitations & Threats to Validity
+- **Tabular Scope**: Findings are established on tabular classification benchmarks; extensions to high-dimensional image and language representations require further verification.
+- **Explainer Approximation**: KernelSHAP and LIME rely on stochastic sampling approximations which introduce finite-sample estimation variance.
+
+---
+
+## 12. Conclusion
+
+ModelLens provides a reproducible, scientifically grounded framework investigating the relationship between prediction confidence, uncertainty estimation, explanation stability, and distribution robustness. By establishing when explanation-derived monitoring adds value (under continuous distribution shift) and when it fails (under shortcut reversal), ModelLens provides actionable guidelines for deploying reliable, explainability-aware automated decision systems.
+
+---
+
+## References
+1. Alkhatib, et al. (2026). Turning Feature Attributions into Sufficient Explanations Using Conformal Prediction. *PMLR*.
+2. Alvarez-Melis, D., & Jaakkola, T. S. (2018). Towards Robust Interpretability with Self-Explaining Neural Networks. *NeurIPS*.
+3. Geirhos, R., et al. (2020). Shortcut Learning in Deep Neural Networks. *Nature Machine Intelligence*.
+4. Guo, C., et al. (2017). On Calibration of Modern Neural Networks. *ICML*.
+5. Lundberg, S. M., & Lee, S. I. (2017). A Unified Approach to Interpreting Model Predictions. *NeurIPS*.
+6. Ribeiro, M. T., et al. (2016). "Why Should I Trust You?": Explaining the Predictions of Any Classifier. *KDD*.
+7. Sundararajan, M., et al. (2017). Axiomatic Attribution for Deep Networks. *ICML*.
