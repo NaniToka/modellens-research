@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use ModelLens in your research, please cite it as below."
+title: "ModelLens: Explanation Stability and Prediction Reliability Research Framework"
+authors:
+  - family-names: "NaniToka"
+    email: "tokananiy@gmail.com"
+repository-code: "https://github.com/NaniToka/modellens-research"
+version: 1.0.0
+date-released: 2026-11-24
+license: Apache-2.0
