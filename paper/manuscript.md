@@ -42,3 +42,44 @@ The landscape of trustworthy AI spans several adjacent fields:
 - **Auditing Under Shift**: The 2026 explanation-audit study (Springer 2026) revealed silent failures of models under distribution shift, while Alkhatib et al. (PMLR 2026) applied conformal prediction to feature attributions.
 
 ModelLens contributes a multi-model, multi-explainer comparative evaluation that explicitly distinguishes local explanation instability from aggregate feature reliance drift under controlled shortcut reversal.
+
+
+---
+
+## 3. Theoretical Foundations
+
+### 3.1 Supervised Learning & Calibration
+Let $\mathcal{D} = \{(x_i, y_i)\}_{i=1}^n$ be drawn from distribution $P(X, Y)$. A classifier outputs class posterior estimates $\hat{p}(y|x) = f(x)$. The model is perfectly calibrated if:
+$$P(Y = y \mid \hat{P}(Y=y|X) = p) = p, \quad \forall p \in [0, 1].$$
+Expected Calibration Error (ECE) is quantified across $M$ confidence bins:
+$$\text{ECE} = \sum_{m=1}^M \frac{|B_m|}{N} \left| \text{acc}(B_m) - \text{conf}(B_m) \right|.$$
+
+### 3.2 Post-Hoc Feature Attribution
+Shapley values uniquely satisfy Efficiency, Symmetry, Dummy, and Additivity axioms:
+$$\phi_i(x) = \sum_{S \subseteq F \setminus \{i\}} \frac{|S|! (|F| - |S| - 1)!}{|F|!} \left[ f(S \cup \{i\}) - f(S) \right].$$
+
+### 3.3 Explanation Stability Under Perturbation
+Let $\phi(x) \in \mathbb{R}^d$ be the attribution vector for input $x$. Under a stochastic neighborhood perturbation $\delta \sim \mathcal{N}(0, \sigma^2 I)$, the local explanation stability is evaluated via rank correlation:
+$$\rho_s = \text{Corr}(\text{Rank}(\phi(x)), \text{Rank}(\phi(x + \delta))),$$
+and Cosine similarity:
+$$\text{Sim}_{\cos}(\phi(x), \phi(x + \delta)) = \frac{\phi(x) \cdot \phi(x + \delta)}{\|\phi(x)\|_2 \|\phi(x + \delta)\|_2}.$$
+
+---
+
+## 4. Methodology
+
+### 4.1 Strict Partitioning Protocol
+To guarantee zero distribution leakage, all datasets are partitioned into four disjoint subsets:
+1. **Train Split (50%)**: Parameter optimization for base models and preprocessing transformers.
+2. **Validation Split (15%)**: Model hyperparameter tuning and early stopping.
+3. **Calibration Split (15%)**: Post-hoc calibration (Platt/Isotonic) and training secondary reliability detector.
+4. **Test Split (20%)**: Unseen IID evaluation and controlled distribution shift testing.
+
+### 4.2 Benchmark Architectures
+We benchmark six distinct algorithm families:
+- **Logistic Regression (LogReg)**: Regularized linear baseline.
+- **Decision Tree (CART)**: Interpretable orthogonal splitting.
+- **Random Forest (RF)**: Bootstrap aggregated tree ensemble.
+- **Gradient Boosted Decision Trees (GBDT)**: Stage-wise additive boosting.
+- **Multi-Layer Perceptron (MLP)**: 2-layer feedforward neural network with backpropagation.
+- **Deep Ensemble**: 5 independently initialized neural networks.
