@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- MANDATORY: Declare support for both light and dark themes + FOUC prevention -->
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("modellens-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>ModelLens Studio | Enterprise AI Reliability &amp; Explainability Observability</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2"/>
+          <circle cx="15" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <line x1="19.5" y1="19.5" x2="25" y2="25" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-title">ModelLens Studio</span>
+          <span class="brand-subtitle">Enterprise Trust, Calibration &amp; XAI Telemetry v2.0</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="connection-badge" class="status-pill" data-status="online">
+          <span aria-hidden="true">●</span>
+          <span id="connection-label">Engine Ready</span>
+        </span>
+        <button type="button" class="btn-secondary" id="btn-export-card" command="show-modal" commandfor="model-card-dialog">
+          Model Card
+        </button>
+        <button type="button" class="btn-secondary" id="btn-open-settings" command="show-modal" commandfor="settings-dialog" aria-label="Open Studio settings and theme preferences">
+          Settings
+        </button>
+        <button type="button" class="btn-primary" id="btn-refresh-audit">
+          Run Full Audit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="studio-shell">
+    <div class="hero-strip">
+      <div class="hero-headline">
+        <h1>AI Reliability &amp; Explanation Stability Command Center</h1>
+        <p class="hero-desc">
+          Inspect predictive calibration, local attribution stability, conformal finite-sample coverage,
+          covariate drift, and shortcut reversal silent failures across model architectures.
+        </p>
+      </div>
+      <div class="hero-trust-badge" id="hero-trust-badge" aria-live="polite">
+        <span class="trust-label">Trustworthiness Index</span>
+        <strong class="trust-score-val" id="hero-score-val">89.4</strong>
+        <span class="trust-grade-pill" id="hero-grade-pill">✓ Grade A · SLA PASS</span>
+      </div>
+    </div>
+
+    <div class="tabs-shell">
+      <nav aria-label="Studio workspace sections">
+        <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="ModelLens Workspaces">
+          <button type="button" role="tab" id="tab-overview" aria-selected="true" focusgroupstart data-panel="panel-overview">Command Center</button>
+          <button type="button" role="tab" id="tab-calibration" aria-selected="false" data-panel="panel-calibration">Calibration &amp; Conformal</button>
+          <button type="button" role="tab" id="tab-xai" aria-selected="false" data-panel="panel-xai">Explainability &amp; Stability</button>
+          <button type="button" role="tab" id="tab-shortcut" aria-selected="false" data-panel="panel-shortcut">Shortcut &amp; Drift Lab</button>
+          <button type="button" role="tab" id="tab-reliability" aria-selected="false" data-panel="panel-reliability">Reliability Coupling</button>
+          <button type="button" role="tab" id="tab-inspector" aria-selected="false" data-panel="panel-inspector">Instance &amp; Counterfactual</button>
+          <button type="button" role="tab" id="tab-telemetry" aria-selected="false" data-panel="panel-telemetry">Telemetry &amp; Fairness</button>
+        </div>
+      </nav>
+
+      <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+      <div class="panels-grid">
+        <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+          <div class="panel-inner" id="view-overview"></div>
+        </section>
+        <section role="tabpanel" id="panel-calibration" aria-labelledby="tab-calibration" hidden="until-found">
+          <div class="panel-inner" id="view-calibration"></div>
+        </section>
+        <section role="tabpanel" id="panel-xai" aria-labelledby="tab-xai" hidden="until-found">
+          <div class="panel-inner" id="view-xai"></div>
+        </section>
+        <section role="tabpanel" id="panel-shortcut" aria-labelledby="tab-shortcut" hidden="until-found">
+          <div class="panel-inner" id="view-shortcut"></div>
+        </section>
+        <section role="tabpanel" id="panel-reliability" aria-labelledby="tab-reliability" hidden="until-found">
+          <div class="panel-inner" id="view-reliability"></div>
+        </section>
+        <section role="tabpanel" id="panel-inspector" aria-labelledby="tab-inspector" hidden="until-found">
+          <div class="panel-inner" id="view-inspector"></div>
+        </section>
+        <section role="tabpanel" id="panel-telemetry" aria-labelledby="tab-telemetry" hidden="until-found">
+          <div class="panel-inner" id="view-telemetry"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="studio-footer">
+    <p>ModelLens Enterprise Research Platform v2.0.0 · Apache-2.0 License · Reproducible Trustworthy ML Evaluation</p>
+  </footer>
+
+  <!-- Native Modal Dialog: Settings & Color Scheme Preference -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h1 id="settings-title">Studio Settings &amp; Preferences</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close settings dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <fieldset class="settings-fieldset">
+        <legend>Appearance Color Scheme</legend>
+        <p class="field-hint" id="theme-system-note">Follows operating system preference by default.</p>
+        <div class="radio-row" role="radiogroup" aria-describedby="theme-system-note">
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="light dark" checked>
+            <span id="system-scheme-label">System Default</span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="light">
+            <span>Light Theme</span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="dark">
+            <span>Dark Theme</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-fieldset">
+        <legend>Governance SLA Thresholds</legend>
+        <div class="form-grid">
+          <label for="sla-ece-input">Max Calibration ECE Ceiling
+            <input id="sla-ece-input" type="number" step="0.01" min="0.01" max="0.50" value="0.10">
+          </label>
+          <label for="sla-stab-input">Min Spearman Stability Floor
+            <input id="sla-stab-input" type="number" step="0.05" min="0.30" max="0.99" value="0.75">
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" value="confirm" class="btn-primary" autofocus>Save &amp; Apply</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: EU AI Act Model Card -->
+  <dialog id="model-card-dialog" closedby="any" aria-labelledby="card-dialog-title">
+    <div class="dialog-header">
+      <h1 id="card-dialog-title">EU AI Act / NIST RMF Model Card</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close model card dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <pre id="model-card-pre" class="code-viewer"></pre>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn-secondary" id="btn-download-card-md">Download Markdown</button>
+      <button type="button" class="btn-secondary" id="btn-download-card-json">Download JSON</button>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn-primary">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Silent Failure Case Study -->
+  <dialog id="case-study-dialog" closedby="any" aria-labelledby="case-study-title">
+    <div class="dialog-header">
+      <h1 id="case-study-title">Silent Failure Audit: Stable-Yet-Wrong Case Study</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close case study dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="case-study-body"></div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" value="close" class="btn-primary">Close Audit</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
