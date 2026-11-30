@@ -156,6 +156,16 @@ def compute_explainability_diagnostics(
         ("LIME (MLP Surrogate)", LIMEExplainer(mlp, bg, n_perturbations=40, feature_names=ds.feature_names, random_seed=seed), mlp),
     ]
 
+    bg_means = [sum(row[j] for row in bg) / float(len(bg)) for j in range(len(ds.feature_names))]
+
+    def _sensitivity_for_fidelity(exp_obj: Any, x: List[float], attrs: List[float]) -> List[float]:
+        if isinstance(exp_obj, LIMEExplainer):
+            return attrs
+        return [
+            attrs[j] / (x[j] - bg_means[j]) if abs(x[j] - bg_means[j]) > 0.15 else 0.0
+            for j in range(len(x))
+        ]
+
     stability_curves: List[Dict[str, Any]] = []
     lip_cards: List[Dict[str, Any]] = []
     for label, exp_obj, clf_obj in curve_specs:
@@ -167,7 +177,14 @@ def compute_explainability_diagnostics(
 
         lip = LocalLipschitzEstimator(exp_obj, n_neighbors=6, radius=0.05, random_seed=seed).estimate(probe[0])
         fid = sum(
-            local_fidelity_score(clf_obj, x, exp_obj.explain_instance(x).attributions, n_samples=12, noise_std=0.05, seed=seed)
+            local_fidelity_score(
+                clf_obj,
+                x,
+                _sensitivity_for_fidelity(exp_obj, x, exp_obj.explain_instance(x).attributions),
+                n_samples=12,
+                noise_std=0.05,
+                seed=seed,
+            )
             for x in probe[:2]
         ) / 2.0
         stability_curves.append({"label": label, "sigmas": noise_levels, "spearman": vals})
@@ -175,7 +192,7 @@ def compute_explainability_diagnostics(
             "label": label,
             "lipschitz": round(lip, 3),
             "spearman_005": vals[1],
-            "fidelity": round(fid, 3),
+            "fidelity": round(max(0.0, fid), 3),
         })
 
     # Include Integrated Gradients on MLP in Lipschitz scorecard
@@ -183,12 +200,18 @@ def compute_explainability_diagnostics(
     ig_ev = ExplanationStabilityEvaluator(ig_exp, n_perturbations=3, noise_std=0.05, random_seed=seed)
     ig_rho = sum(ig_ev.evaluate_instance(x).spearman_rank_corr for x in probe[:2]) / 2.0
     ig_lip = LocalLipschitzEstimator(ig_exp, n_neighbors=5, radius=0.05, random_seed=seed).estimate(probe[0])
-    ig_fid = local_fidelity_score(mlp, probe[0], ig_exp.explain_instance(probe[0]).attributions, n_samples=12, seed=seed)
+    ig_fid = local_fidelity_score(
+        mlp,
+        probe[0],
+        _sensitivity_for_fidelity(ig_exp, probe[0], ig_exp.explain_instance(probe[0]).attributions),
+        n_samples=12,
+        seed=seed,
+    )
     lip_cards.append({
         "label": "Integrated Gradients (MLP)",
         "lipschitz": round(ig_lip, 3),
         "spearman_005": round(ig_rho, 3),
-        "fidelity": round(ig_fid, 3),
+        "fidelity": round(max(0.0, ig_fid), 3),
     })
 
     rf_stab = lip_cards[1]["spearman_005"]
@@ -213,17 +236,13 @@ def compute_reliability_diagnostics(lr_clf: Any, ds_iid: Any, seed: int = 42) ->
     anom = MahalanobisAnomalyScorer().fit(ds_iid.X_train)
     ext = ReliabilityFeatureExtractor(lr_clf, exp, anom)
 
-    noise_cal = GaussianNoisePerturbation(sigma=0.85, random_seed=seed).perturb(ds_iid.X_calib)
-    X_cal = ds_iid.X_calib + noise_cal
-    y_cal = ds_iid.y_calib + ds_iid.y_calib
+    noise_cal = GaussianNoisePerturbation(sigma=1.85, random_seed=seed).perturb(ds_iid.X_calib)
+    X_cal = ds_iid.X_calib[:35] + noise_cal[:35]
+    y_cal = ds_iid.y_calib[:35] + ds_iid.y_calib[:35]
 
-    noise_te = GaussianNoisePerturbation(sigma=0.90, random_seed=seed + 7).perturb(ds_iid.X_test)
-    X_te = ds_iid.X_test + noise_te
-    y_te = ds_iid.y_test + ds_iid.y_test
-
-    # Cap to balanced budget for snappy interactive UI latency
-    X_cal, y_cal = X_cal[:70], y_cal[:70]
-    X_te, y_te = X_te[:70], y_te[:70]
+    noise_te = GaussianNoisePerturbation(sigma=1.95, random_seed=seed + 7).perturb(ds_iid.X_test)
+    X_te = ds_iid.X_test[:35] + noise_te[:35]
+    y_te = ds_iid.y_test[:35] + ds_iid.y_test[:35]
 
     Z_cal = ext.extract_dataset(X_cal)
     Z_te = ext.extract_dataset(X_te)

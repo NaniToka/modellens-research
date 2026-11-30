@@ -289,9 +289,9 @@ class StudioEngine:
         split_cp = SplitConformalClassifier(clf, alpha=alpha_clamped).calibrate(ds.X_calib, ds.y_calib)
         split_res = split_cp.evaluate(ds.X_test, ds.y_test)
 
-        aps_cp = AdaptivePredictionSetsClassifier(clf, alpha=alpha_clamped, random_seed=self.random_seed).calibrate(
-            ds.X_calib, ds.y_calib
-        )
+        aps_cp = AdaptivePredictionSetsClassifier(
+            clf, alpha=alpha_clamped, randomized=False, random_seed=self.random_seed
+        ).calibrate(ds.X_calib, ds.y_calib)
         aps_res = aps_cp.evaluate(ds.X_test, ds.y_test)
 
         mon_cp = MondrianConformalClassifier(clf, alpha=alpha_clamped).calibrate(ds.X_calib, ds.y_calib)
