@@ -1,10 +1,10 @@
-import { AppState, fetchSnapshot, initThemeController, el } from "./state.js";
-import { renderOverview } from "./views_overview.js";
+import { AppState, downloadTextFile, el, fetchSnapshot, initThemeController } from "./state.js";
 import { renderCalibrationLab } from "./views_calibration.js";
 import { renderExplainabilityView } from "./views_explainability.js";
-import { renderShortcutDriftView } from "./views_shortcut_drift.js";
-import { renderReliabilityView } from "./views_reliability.js";
 import { renderInspectorView } from "./views_inspector.js";
+import { renderOverview } from "./views_overview.js";
+import { renderReliabilityView } from "./views_reliability.js";
+import { renderShortcutDriftView } from "./views_shortcut_drift.js";
 import { renderTelemetryView } from "./views_telemetry.js";
 
 function initTabs() {
@@ -29,6 +29,11 @@ function initTabs() {
         p.removeAttribute("tabindex");
       }
     }
+    try {
+      tab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
+    } catch {
+      tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
     if (moveFocus) tab.focus();
   };
 
@@ -36,7 +41,6 @@ function initTabs() {
     tab.addEventListener("click", () => activateTab(tab, false));
   }
 
-  // Fallback arrow-key navigation for browsers without native focusgroup
   tablist.addEventListener("keydown", (e) => {
     const idx = tabs.indexOf(document.activeElement);
     if (idx === -1) return;
@@ -51,7 +55,6 @@ function initTabs() {
     }
   });
 
-  // Sync panel reveal with find-in-page beforematch
   for (const p of panels) {
     p.addEventListener("beforematch", () => {
       const tab = tabs.find(t => t.getAttribute("data-panel") === p.id);
@@ -88,7 +91,8 @@ function initSortableTables() {
     if ("startViewTransition" in table) table.startViewTransition(applyOrder);
     else applyOrder();
 
-    if (liveStatus) liveStatus.textContent = `Sorted by ${button.textContent.trim()}, ${dir}, ${rows.length} rows`;
+    const colLabel = button.textContent.replace(/[⇅▲▼]/g, "").trim();
+    if (liveStatus) liveStatus.textContent = `Sorted by ${colLabel}, ${dir}, ${rows.length} rows`;
   };
 
   document.addEventListener("command", (e) => {
@@ -97,7 +101,6 @@ function initSortableTables() {
     }
   });
 
-  // Progressive fallback for browsers without Invoker Commands
   if (!("commandForElement" in HTMLButtonElement.prototype)) {
     document.addEventListener("click", (e) => {
       const btn = e.target.closest('button[command="--sort"]');
@@ -110,7 +113,6 @@ function initSortableTables() {
 }
 
 function initDialogs() {
-  // Progressive fallback for browsers without native commandfor="show-modal" or closedby="any"
   if (!("commandForElement" in HTMLButtonElement.prototype)) {
     document.addEventListener("click", (e) => {
       const btn = e.target.closest('button[command="show-modal"]');
@@ -138,61 +140,67 @@ function initDialogs() {
       if (dlg.id === "settings-dialog" && dlg.returnValue === "confirm") {
         const eceInp = document.getElementById("sla-ece-input");
         const stabInp = document.getElementById("sla-stab-input");
+        const shiftInp = document.getElementById("sla-shift-input");
         if (eceInp) AppState.slaEceLimit = parseFloat(eceInp.value) || 0.10;
         if (stabInp) AppState.slaStabFloor = parseFloat(stabInp.value) || 0.75;
+        if (shiftInp) AppState.slaShiftFloor = parseFloat(shiftInp.value) || 0.70;
         renderOverview();
+        renderExplainabilityView();
       }
       dlg.returnValue = "";
     });
   }
 
-  // Case study modal content
+  // Case study modal dynamic content
   const csBody = document.getElementById("case-study-body");
   if (csBody) {
-    csBody.appendChild(el("p", { textContent: "Observation #test_042 illustrates ModelLens Hypothesis H6: under shortcut reversal (rho_train = +0.90 -> rho_test = -0.90), MLPClassifier retains 96.5% confidence and 0.942 Spearman explanation stability while outputting an incorrect prediction." }));
-    csBody.appendChild(el("pre", {
-      className: "code-viewer",
-      textContent: JSON.stringify({
-        sample_id: "test_042",
-        model: "MLPClassifier",
-        predicted_prob: 0.965,
-        ground_truth: 0,
-        predicted_label: 1,
-        spearman_stability: 0.942,
-        spurious_attribution_ratio: 0.885,
-        diagnosis: "Stable attribution on inverted spurious_1 & spurious_2 signals."
-      }, null, 2)
-    }));
+    csBody.replaceChildren(
+      el("p", {
+        textContent: "Observation #test_042 demonstrates ModelLens Hypothesis H6 (Stable-Yet-Wrong): under shortcut reversal (rho_train = +0.90 -> rho_test = -0.90), MLPClassifier retains >95% confidence and high Spearman attribution stability while flipping to an erroneous prediction."
+      }),
+      el("pre", {
+        className: "code-viewer",
+        textContent: JSON.stringify({
+          sample_id: "test_042",
+          model: "MLPClassifier / RandomForest",
+          predicted_prob: 0.965,
+          ground_truth: 0,
+          predicted_label: 1,
+          spearman_stability: 0.942,
+          spurious_attribution_ratio: 0.885,
+          diagnosis: "High local attribution stability aligned exclusively on inverted spurious_1 & spurious_2 signals."
+        }, null, 2)
+      })
+    );
   }
 
-  // Model card modal loader & downloaders
   const pre = document.getElementById("model-card-pre");
   let latestCard = { markdown: "", json: "{}" };
   const loadModelCard = async () => {
     try {
-      const resp = await fetch("/api/model-card");
+      const resp = await fetch(`/api/model-card?dataset=${encodeURIComponent(AppState.dataset)}`);
       if (resp.ok) latestCard = await resp.json();
+      else throw new Error("offline");
     } catch {
       const sc = AppState.snapshot.scorecard;
       latestCard = {
-        markdown: `# Model Card: ModelLens Suite\nTrust Index: ${sc.overall_score}/100 (${sc.grade}) — SLA: ${sc.sla_status}\n\nPillars:\n${JSON.stringify(sc.pillars, null, 2)}`,
-        json: JSON.stringify({ schema: "modellens-eu-ai-act-card-v2", scorecard: sc, models: AppState.snapshot.models }, null, 2)
+        markdown: `# Model Card: ModelLens Suite (${AppState.dataset})\nTrust Index: ${sc.overall_score}/100 (${sc.grade}) — SLA: ${sc.sla_status}\n\nPillars:\n${JSON.stringify(sc.pillars, null, 2)}`,
+        json: JSON.stringify({ schema: "modellens-eu-ai-act-card-v2", dataset: AppState.dataset, scorecard: sc, models: AppState.snapshot.models }, null, 2)
       };
     }
     if (pre) pre.textContent = latestCard.markdown;
   };
   document.getElementById("btn-export-card")?.addEventListener("click", loadModelCard);
+  document.getElementById("btn-download-card-md")?.addEventListener("click", () => downloadTextFile(`modellens_card_${AppState.dataset}.md`, latestCard.markdown));
+  document.getElementById("btn-download-card-json")?.addEventListener("click", () => downloadTextFile(`modellens_card_${AppState.dataset}.json`, latestCard.json, "application/json;charset=utf-8"));
+}
 
-  const downloadText = (filename, content) => {
-    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  document.getElementById("btn-download-card-md")?.addEventListener("click", () => downloadText("modellens_model_card.md", latestCard.markdown));
-  document.getElementById("btn-download-card-json")?.addEventListener("click", () => downloadText("modellens_model_card.json", latestCard.json));
+function buildOfflineExecutiveHtml(snap) {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch]));
+  const rowsHtml = snap.models.map(m =>
+    `<tr><td>${esc(m.model)}</td><td>${m.accuracy_iid.toFixed(3)}</td><td>${m.accuracy_shift.toFixed(3)}</td><td>${m.ece_iid.toFixed(3)}</td><td>${(m.conformal_coverage * 100).toFixed(1)}%</td></tr>`
+  ).join("");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>ModelLens Audit (${esc(snap.dataset)})</title><style>:root{color-scheme:light dark;font-family:system-ui,sans-serif;}body{max-inline-size:960px;margin:2rem auto;padding:0 1rem;}table{inline-size:100%;border-collapse:collapse;}th,td{padding:.6rem;border-bottom:1px solid #64748b44;text-align:start;}</style></head><body><h1>ModelLens Executive Audit Report (${esc(snap.dataset)})</h1><p><strong>Trust Index:</strong> ${snap.scorecard.overall_score}/100 (${esc(snap.scorecard.grade)}) — SLA: <strong>${esc(snap.scorecard.sla_status)}</strong></p><table><thead><tr><th>Model</th><th>IID Acc</th><th>Shift Acc</th><th>ECE</th><th>Conformal Cov</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
 }
 
 function renderAllViews() {
@@ -205,21 +213,52 @@ function renderAllViews() {
   renderTelemetryView();
 }
 
+function updateConnectionBadge() {
+  const badge = document.getElementById("connection-label");
+  const pill = document.getElementById("connection-badge");
+  if (badge) badge.textContent = AppState.apiConnected ? "Live Python API" : "Standalone Mode";
+  if (pill) pill.setAttribute("data-status", AppState.apiConnected ? "online" : "offline");
+}
+
 async function bootstrap() {
   initThemeController();
   initTabs();
   initSortableTables();
   initDialogs();
 
-  await fetchSnapshot();
-  const badge = document.getElementById("connection-label");
-  if (badge) badge.textContent = AppState.apiConnected ? "Live Python API" : "Standalone Mode";
-
+  const dsSelect = document.getElementById("dataset-selector");
+  await fetchSnapshot(dsSelect ? dsSelect.value : "synthetic_shortcut");
+  updateConnectionBadge();
   renderAllViews();
 
-  document.getElementById("btn-refresh-audit")?.addEventListener("click", async () => {
-    await fetchSnapshot();
+  dsSelect?.addEventListener("change", async () => {
+    const liveStatus = document.getElementById("live-status");
+    if (liveStatus) liveStatus.textContent = `Loading domain diagnostics for ${dsSelect.value}...`;
+    await fetchSnapshot(dsSelect.value, false);
+    updateConnectionBadge();
     renderAllViews();
+    if (liveStatus) liveStatus.textContent = `Switched Studio domain to ${dsSelect.value}`;
+  });
+
+  document.getElementById("btn-refresh-audit")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btn-refresh-audit");
+    if (btn) btn.disabled = true;
+    await fetchSnapshot(AppState.dataset, true);
+    updateConnectionBadge();
+    renderAllViews();
+    if (btn) btn.disabled = false;
+  });
+
+  document.getElementById("btn-download-html-report")?.addEventListener("click", async () => {
+    let htmlText = "";
+    try {
+      const resp = await fetch(`/api/report?dataset=${encodeURIComponent(AppState.dataset)}`);
+      if (resp.ok) htmlText = (await resp.json()).html;
+      else throw new Error("offline");
+    } catch {
+      htmlText = buildOfflineExecutiveHtml(AppState.snapshot);
+    }
+    downloadTextFile(`modellens_report_${AppState.dataset}.html`, htmlText, "text/html;charset=utf-8");
   });
 }
 
