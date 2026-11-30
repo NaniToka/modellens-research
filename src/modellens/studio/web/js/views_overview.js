@@ -1,32 +1,49 @@
-import { AppState, el, svgEl } from "./state.js";
+import { AppState, buildDataTable, el, svgEl } from "./state.js";
 
 function buildRadarSvg(pillars) {
   const keys = Object.keys(pillars);
-  const w = 440, h = 300, cx = 220, cy = 155, r = 98;
+  const w = 480, h = 320, cx = 240, cy = 162, r = 98;
   const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Six-pillar Trustworthiness Radar Chart" });
+  svg.appendChild(svgEl("title", {}, "Six-Pillar Enterprise Trustworthiness Profile"));
 
   for (const ring of [0.25, 0.5, 0.75, 1.0]) {
     const pts = keys.map((_, i) => {
       const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
       return `${(cx + r * ring * Math.cos(a)).toFixed(1)},${(cy + r * ring * Math.sin(a)).toFixed(1)}`;
     }).join(" ");
-    svg.appendChild(svgEl("polygon", { points: pts, fill: "none", stroke: "currentColor", "stroke-opacity": "0.18", "stroke-width": "1" }));
+    svg.appendChild(svgEl("polygon", {
+      points: pts, fill: "none", stroke: "currentColor", "stroke-opacity": "0.18", "stroke-width": "1"
+    }));
+    if (ring === 0.5 || ring === 1.0) {
+      svg.appendChild(svgEl("text", {
+        x: cx + 4, y: (cy - r * ring - 3).toFixed(1), "font-size": "9", fill: "var(--text-muted)"
+      }, `${Math.round(ring * 100)}`));
+    }
   }
 
   const dataPts = [];
+  const vertices = [];
   keys.forEach((k, i) => {
     const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+    const cosA = Math.cos(a), sinA = Math.sin(a);
     svg.appendChild(svgEl("line", {
-      x1: cx, y1: cy, x2: (cx + r * Math.cos(a)).toFixed(1), y2: (cy + r * Math.sin(a)).toFixed(1),
-      stroke: "currentColor", "stroke-opacity": "0.25", "stroke-width": "1"
+      x1: cx, y1: cy, x2: (cx + r * cosA).toFixed(1), y2: (cy + r * sinA).toFixed(1),
+      stroke: "currentColor", "stroke-opacity": "0.24", "stroke-width": "1"
     }));
-    const v = Math.max(0, Math.min(100, pillars[k])) / 100;
-    dataPts.push(`${(cx + r * v * Math.cos(a)).toFixed(1)},${(cy + r * v * Math.sin(a)).toFixed(1)}`);
-    const lx = cx + (r + 22) * Math.cos(a);
-    const ly = cy + (r + 16) * Math.sin(a);
+    const raw = Math.max(0, Math.min(100, pillars[k]));
+    const v = raw / 100;
+    const px = cx + r * v * cosA;
+    const py = cy + r * v * sinA;
+    dataPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    vertices.push([px, py, raw]);
+
+    const lx = cx + (r + 22) * cosA;
+    const ly = cy + (r + 18) * sinA;
+    const anchor = Math.abs(cosA) < 0.25 ? "middle" : (cosA > 0 ? "start" : "end");
     svg.appendChild(svgEl("text", {
-      x: lx.toFixed(1), y: ly.toFixed(1), "font-size": "10.5", fill: "currentColor", "text-anchor": "middle"
-    }, k.replace(/_/g, " ").toUpperCase()));
+      x: lx.toFixed(1), y: ly.toFixed(1), "font-size": "10", "font-weight": "650",
+      fill: "currentColor", "text-anchor": anchor
+    }, `${k.replace(/_/g, " ").toUpperCase()} (${raw.toFixed(0)})`));
   });
 
   svg.appendChild(svgEl("polygon", {
@@ -34,6 +51,13 @@ function buildRadarSvg(pillars) {
     fill: "var(--brand-primary)", "fill-opacity": "0.28",
     stroke: "var(--brand-primary)", "stroke-width": "2.4"
   }));
+
+  for (const [vx, vy] of vertices) {
+    svg.appendChild(svgEl("circle", {
+      cx: vx.toFixed(1), cy: vy.toFixed(1), r: "3.8",
+      fill: "var(--brand-primary)", stroke: "var(--bg-surface)", "stroke-width": "1.5"
+    }));
+  }
   return svg;
 }
 
@@ -42,26 +66,46 @@ export function renderOverview() {
   container.replaceChildren();
   const snap = AppState.snapshot;
   const models = snap.models;
+  const rfRef = models.find(m => m.key === "random_forest") || models[0];
+  const stabRef = snap.explainability?.reference_rf_stability ?? 0.90;
+  const d1 = snap.detectors.find(d => d.id === "D1") || snap.detectors[0];
+  const d7 = snap.detectors.find(d => d.id === "D7") || snap.detectors[snap.detectors.length - 1];
+  const aurocGain = d7.auroc - d1.auroc;
+  const shiftRatio = rfRef.accuracy_shift / Math.max(0.01, rfRef.accuracy_iid);
 
-  // Update Hero badge
+  // Dynamically evaluate governance SLA checks using Settings thresholds
+  const slaItems = [
+    [`Calibration ECE <= ${AppState.slaEceLimit.toFixed(2)}`, `${rfRef.ece_iid.toFixed(3)} (${rfRef.model})`, rfRef.ece_iid <= AppState.slaEceLimit ? "PASS" : "FAIL"],
+    [`Explanation Stability >= ${AppState.slaStabFloor.toFixed(2)}`, `Spearman ${stabRef.toFixed(3)} (TreeSHAP)`, stabRef >= AppState.slaStabFloor ? "PASS" : "FAIL"],
+    [`Shift Retention >= ${(AppState.slaShiftFloor * 100).toFixed(0)}%`, `${(shiftRatio * 100).toFixed(1)}% retained`, shiftRatio >= AppState.slaShiftFloor ? "PASS" : "FAIL"],
+    ["Conformal 90% Coverage >= 88%", `${(rfRef.conformal_coverage * 100).toFixed(1)}% empirical`, rfRef.conformal_coverage >= 0.88 ? "PASS" : "WARN"],
+    ["Fairness 4/5ths Impact >= 0.80", `DI Ratio ${snap.fairness.disparate_impact_ratio.toFixed(3)}`, snap.fairness.disparate_impact_ratio >= 0.80 ? "PASS" : "FAIL"],
+    ["D7 Error Detector Gain", `${aurocGain >= 0 ? "+" : ""}${aurocGain.toFixed(3)} AUROC vs D1`, aurocGain > 0 ? "PASS" : "WARN"]
+  ];
+
+  const fails = slaItems.filter(([, , st]) => st === "FAIL").length;
+  const warns = slaItems.filter(([, , st]) => st === "WARN").length;
+  const computedSla = fails > 0 ? "FAIL" : (warns > 0 ? "WARN" : "PASS");
+
+  // Sync Hero Trust Badge
   const heroVal = document.getElementById("hero-score-val");
   const heroPill = document.getElementById("hero-grade-pill");
   if (heroVal) heroVal.textContent = snap.scorecard.overall_score.toFixed(1);
   if (heroPill) {
-    const icon = snap.scorecard.sla_status === "PASS" ? "✓" : (snap.scorecard.sla_status === "WARN" ? "⚠" : "✕");
-    heroPill.textContent = `${icon} Grade ${snap.scorecard.grade} · SLA ${snap.scorecard.sla_status}`;
-    heroPill.setAttribute("data-sla", snap.scorecard.sla_status);
+    const icon = computedSla === "PASS" ? "✓" : (computedSla === "WARN" ? "⚠" : "✕");
+    heroPill.textContent = `${icon} Grade ${snap.scorecard.grade} · SLA ${computedSla}`;
+    heroPill.setAttribute("data-sla", computedSla);
   }
 
   // KPI Grid
   const kpiGrid = el("div", { className: "kpi-grid" });
   const kpis = [
-    ["Peak IID Accuracy", `${(Math.max(...models.map(m => m.accuracy_iid)) * 100).toFixed(1)}%`, "Deep Ensemble / MLP baseline"],
-    ["Best Shift Retention", `${(Math.max(...models.map(m => m.accuracy_shift)) * 100).toFixed(1)}%`, "Under rho_test = -0.80 reversal"],
-    ["Lowest Calibration ECE", `${Math.min(...models.map(m => m.ece_iid)).toFixed(3)}`, "Deep Ensemble IID expected gap"],
-    ["Conformal 90% Coverage", `${(models[2].conformal_coverage * 100).toFixed(1)}%`, `Avg Set Size: ${models[2].conformal_set_size}`],
-    ["D7 Error Detector AUROC", "0.785", "+0.060 over Confidence Alone (p=0.003)"],
-    ["Audit Compute Latency", `${snap.compute_ms} ms`, "6 architectures profiled end-to-end"]
+    ["Peak IID Accuracy", `${(Math.max(...models.map(m => m.accuracy_iid)) * 100).toFixed(1)}%`, `Domain: ${snap.dataset}`],
+    ["Best Shift Retention", `${(Math.max(...models.map(m => m.accuracy_shift)) * 100).toFixed(1)}%`, "Worst-case distribution shift eval"],
+    ["Lowest Calibration ECE", `${Math.min(...models.map(m => m.ece_iid)).toFixed(3)}`, "Pre-calibration best architecture"],
+    ["Conformal 90% Coverage", `${(rfRef.conformal_coverage * 100).toFixed(1)}%`, `Mean Set Size: ${rfRef.conformal_set_size}`],
+    ["D7 Error Detector AUROC", d7.auroc.toFixed(3), `${aurocGain >= 0 ? "+" : ""}${aurocGain.toFixed(3)} over D1 (${d1.auroc.toFixed(3)})`],
+    ["Audit Compute Latency", `${snap.compute_ms} ms`, `${models.length} architectures profiled end-to-end`]
   ];
   for (const [title, val, sub] of kpis) {
     kpiGrid.appendChild(el("div", { className: "kpi-card" }, [
@@ -72,39 +116,33 @@ export function renderOverview() {
   }
   container.appendChild(kpiGrid);
 
-  // Two-col visual + SLA checklist
+  // Two-col radar + SLA gates
   const twoCol = el("div", { className: "two-col-grid" });
-
   const radarCard = el("div", { className: "surface-card" }, [
     el("div", { className: "card-header" }, [
       el("h2", { textContent: "Trustworthiness Pillar Profile" }),
-      el("span", { className: "sla-badge", "data-sla": snap.scorecard.sla_status, textContent: `${snap.scorecard.sla_status} · ${snap.scorecard.overall_score}/100` })
+      el("span", { className: "sla-badge", "data-sla": computedSla, textContent: `${computedSla} · ${snap.scorecard.overall_score}/100` })
     ]),
     el("div", { className: "svg-frame" }, [buildRadarSvg(snap.scorecard.pillars)])
   ]);
 
-  const slaItems = [
-    ["Calibration ECE <= 0.100", `${models[2].ece_iid.toFixed(3)} (Random Forest)`, models[2].ece_iid <= AppState.slaEceLimit ? "PASS" : "FAIL"],
-    ["Conformal Coverage >= 88%", `${(models[2].conformal_coverage * 100).toFixed(1)}%`, models[2].conformal_coverage >= 0.88 ? "PASS" : "WARN"],
-    ["D7 Complementary Gain > 0", "+0.060 AUROC (Wilcoxon p < 0.01)", "PASS"],
-    ["Covariate Drift Status", `Mean PSI ${snap.drift.mean_psi.toFixed(3)} (${snap.drift.overall_status})`, snap.drift.overall_status === "CRITICAL" ? "FAIL" : "PASS"],
-    ["Fairness 4/5ths Impact", `DI Ratio ${snap.fairness.disparate_impact_ratio.toFixed(3)}`, snap.fairness.disparate_impact_ratio >= 0.8 ? "PASS" : "FAIL"]
-  ];
-
-  const slaList = el("ul", { style: "list-style:none; padding:0; display:flex; flex-direction:column; gap:0.6rem;" });
+  const slaList = el("ul", { style: "list-style:none; padding:0; display:flex; flex-direction:column; gap:0.55rem;" });
   for (const [label, metric, state] of slaItems) {
     const icon = state === "PASS" ? "✓" : (state === "WARN" ? "⚠" : "✕");
     slaList.appendChild(el("li", {
-      style: "display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0.75rem; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);"
+      style: "display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.75rem; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);"
     }, [
-      el("div", {}, [el("strong", { textContent: label }), el("div", { style: "font-size:0.8rem; color:var(--text-muted);", textContent: metric })]),
+      el("div", {}, [
+        el("strong", { style: "font-size:0.88rem;", textContent: label }),
+        el("div", { style: "font-size:0.78rem; color:var(--text-muted);", textContent: metric })
+      ]),
       el("span", { className: "sla-badge", "data-sla": state, textContent: `${icon} ${state}` })
     ]));
   }
   const slaCard = el("div", { className: "surface-card" }, [
     el("div", { className: "card-header" }, [
       el("h2", { textContent: "Governance SLA Gates" }),
-      el("button", { type: "button", className: "btn-secondary", command: "show-modal", commandfor: "case-study-dialog", textContent: "Inspect Silent Failure Case" })
+      el("button", { type: "button", className: "btn-secondary", command: "show-modal", commandfor: "case-study-dialog", textContent: "Inspect Silent Failure" })
     ]),
     slaList
   ]);
@@ -113,44 +151,29 @@ export function renderOverview() {
   twoCol.appendChild(slaCard);
   container.appendChild(twoCol);
 
-  // Sortable Benchmark Table following modern-web-guidance (command="--sort" + fallback + moveBefore)
-  const tableId = "benchmark-matrix-table";
-  const wrapper = el("div", { className: "table-wrapper", tabindex: "0", role: "region", "aria-labelledby": "benchmark-caption" });
-  const table = el("table", { id: tableId });
-  table.appendChild(el("caption", { id: "benchmark-caption", textContent: "Cross-Architecture Reliability, Calibration & Latency Benchmark" }));
-
-  const cols = [
-    ["Model Family", "text"],
-    ["IID Acc", "number"],
-    ["Shift Acc", "number"],
-    ["IID ECE", "number"],
-    ["Conformal Cov", "number"],
-    ["p50 (ms)", "number"],
-    ["Throughput (/s)", "number"]
-  ];
-  const thead = el("thead");
-  const headRow = el("tr");
-  for (const [colName, dtype] of cols) {
-    const th = el("th", { scope: "col", "data-type": dtype });
-    th.appendChild(el("button", { type: "button", commandfor: tableId, command: "--sort", textContent: colName }));
-    headRow.appendChild(th);
-  }
-  thead.appendChild(headRow);
-  table.appendChild(thead);
-
-  const tbody = el("tbody");
-  for (const m of models) {
-    tbody.appendChild(el("tr", {}, [
-      el("th", { scope: "row", textContent: m.model }),
-      el("td", { "data-value": m.accuracy_iid, textContent: m.accuracy_iid.toFixed(3) }),
-      el("td", { "data-value": m.accuracy_shift, textContent: m.accuracy_shift.toFixed(3) }),
-      el("td", { "data-value": m.ece_iid, textContent: m.ece_iid.toFixed(3) }),
-      el("td", { "data-value": m.conformal_coverage, textContent: `${(m.conformal_coverage * 100).toFixed(1)}%` }),
-      el("td", { "data-value": m.p50_ms, textContent: m.p50_ms.toFixed(2) }),
-      el("td", { "data-value": m.throughput, textContent: m.throughput.toLocaleString() })
-    ]));
-  }
-  table.appendChild(tbody);
-  wrapper.appendChild(table);
-  container.appendChild(el("div", { className: "surface-card" }, [wrapper]));
+  const tableEl = buildDataTable({
+    id: "benchmark-matrix-table",
+    caption: "Cross-Architecture Reliability, Calibration & Latency Benchmark",
+    columns: [
+      ["Model Family", "text"],
+      ["IID Acc", "number"],
+      ["Shift Acc", "number"],
+      ["IID ECE", "number"],
+      ["Brier", "number"],
+      ["Conformal Cov", "number"],
+      ["p50 (ms)", "number"],
+      ["Throughput (/s)", "number"]
+    ],
+    rows: models.map(m => [
+      { value: m.model, text: m.model },
+      { value: m.accuracy_iid, text: `${(m.accuracy_iid * 100).toFixed(1)}%` },
+      { value: m.accuracy_shift, text: `${(m.accuracy_shift * 100).toFixed(1)}%` },
+      { value: m.ece_iid, text: m.ece_iid.toFixed(3) },
+      { value: m.brier, text: m.brier.toFixed(3) },
+      { value: m.conformal_coverage, text: `${(m.conformal_coverage * 100).toFixed(1)}%` },
+      { value: m.p50_ms, text: m.p50_ms.toFixed(3) },
+      { value: m.throughput, text: Math.round(m.throughput).toLocaleString() }
+    ])
+  });
+  container.appendChild(el("div", { className: "surface-card" }, [tableEl]));
 }
