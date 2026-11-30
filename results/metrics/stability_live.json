@@ -1,0 +1,16 @@
+{
+  "logreg_linear_shap": {
+    "mean_spearman": 0.9789898989898991,
+    "mean_cosine": 0.9981021343992839,
+    "mean_distance": 0.03062969805167081,
+    "mean_top_k": 0.9511111111111111,
+    "n_evaluated": 15
+  },
+  "rf_tree_shap": {
+    "mean_spearman": 0.9490909090909091,
+    "mean_cosine": 0.9818244983288233,
+    "mean_distance": 0.049820878210954274,
+    "mean_top_k": 0.951111111111111,
+    "n_evaluated": 15
+  }
+}

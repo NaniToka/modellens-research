@@ -1,0 +1,17 @@
+{
+  "drift_status": "CRITICAL",
+  "mean_psi": 0.7332,
+  "critical_features": 6,
+  "noise_accuracies": [
+    0.9333,
+    0.9333,
+    0.9167,
+    0.8667
+  ],
+  "noise_eces": [
+    0.1898,
+    0.1869,
+    0.1685,
+    0.1709
+  ]
+}

@@ -1,0 +1,8 @@
+detector,auroc,auprc,brier
+D1_confidence,0.0390,0.8965,0.6214
+D2_entropy,0.0390,0.8965,0.1775
+D3_anomaly,0.6580,0.9775,4.6872
+D4_instability,0.2835,0.9457,0.9391
+D5_conf_entropy,0.0390,0.8965,0.3406
+D6_conf_instability,0.0346,0.8944,0.7657
+D7_combined_meta,0.9567,0.9983,0.6843

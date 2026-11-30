@@ -1,0 +1,22 @@
+{
+  "uncalibrated": {
+    "ece": 0.0435,
+    "brier": 0.042,
+    "nll": 0.246
+  },
+  "platt_scaling": {
+    "ece": 0.0615,
+    "brier": 0.0373,
+    "nll": 0.1349
+  },
+  "isotonic_regression": {
+    "ece": 0.0201,
+    "brier": 0.0464,
+    "nll": 0.1462
+  },
+  "temperature_scaling": {
+    "ece": 0.042,
+    "brier": 0.0401,
+    "nll": 0.1576
+  }
+}

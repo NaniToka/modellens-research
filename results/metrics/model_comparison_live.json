@@ -1,0 +1,50 @@
+[
+  {
+    "model_family": "Logistic Regression",
+    "accuracy_iid": 0.975,
+    "accuracy_shift": 0.2,
+    "ece_iid": 0.1301,
+    "ece_shift": 0.5789,
+    "brier_score": 0.0435
+  },
+  {
+    "model_family": "Decision Tree",
+    "accuracy_iid": 0.9167,
+    "accuracy_shift": 0.1667,
+    "ece_iid": 0.0591,
+    "ece_shift": 0.8102,
+    "brier_score": 0.07
+  },
+  {
+    "model_family": "Random Forest",
+    "accuracy_iid": 0.925,
+    "accuracy_shift": 0.1333,
+    "ece_iid": 0.0925,
+    "ece_shift": 0.6519,
+    "brier_score": 0.0682
+  },
+  {
+    "model_family": "Gradient Boosting",
+    "accuracy_iid": 0.9417,
+    "accuracy_shift": 0.1083,
+    "ece_iid": 0.1128,
+    "ece_shift": 0.7361,
+    "brier_score": 0.0535
+  },
+  {
+    "model_family": "MLP Neural Network",
+    "accuracy_iid": 0.9583,
+    "accuracy_shift": 0.175,
+    "ece_iid": 0.0435,
+    "ece_shift": 0.8273,
+    "brier_score": 0.042
+  },
+  {
+    "model_family": "Deep Ensemble",
+    "accuracy_iid": 0.975,
+    "accuracy_shift": 0.1667,
+    "ece_iid": 0.0253,
+    "ece_shift": 0.8027,
+    "brier_score": 0.0216
+  }
+]
