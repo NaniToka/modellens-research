@@ -36,12 +36,25 @@
       </div>
 
       <div class="topbar-actions">
+        <label class="domain-picker" for="dataset-selector">
+          <span>Domain</span>
+          <select id="dataset-selector" aria-label="Active benchmark dataset">
+            <option value="synthetic_shortcut">Synthetic Shortcut (Stable vs Spurious)</option>
+            <option value="credit_risk">Credit Risk Scoring</option>
+            <option value="medical_triage">Clinical Medical Triage</option>
+            <option value="student_performance">Student Academic Performance</option>
+          </select>
+        </label>
+
         <span id="connection-badge" class="status-pill" data-status="online">
           <span aria-hidden="true">●</span>
           <span id="connection-label">Engine Ready</span>
         </span>
         <button type="button" class="btn-secondary" id="btn-export-card" command="show-modal" commandfor="model-card-dialog">
           Model Card
+        </button>
+        <button type="button" class="btn-secondary" id="btn-download-html-report">
+          Export HTML Report
         </button>
         <button type="button" class="btn-secondary" id="btn-open-settings" command="show-modal" commandfor="settings-dialog" aria-label="Open Studio settings and theme preferences">
           Settings
@@ -59,13 +72,13 @@
         <h1>AI Reliability &amp; Explanation Stability Command Center</h1>
         <p class="hero-desc">
           Inspect predictive calibration, local attribution stability, conformal finite-sample coverage,
-          covariate drift, and shortcut reversal silent failures across model architectures.
+          covariate drift, adversarial robustness, and shortcut reversal silent failures across model architectures.
         </p>
       </div>
       <div class="hero-trust-badge" id="hero-trust-badge" aria-live="polite">
         <span class="trust-label">Trustworthiness Index</span>
-        <strong class="trust-score-val" id="hero-score-val">89.4</strong>
-        <span class="trust-grade-pill" id="hero-grade-pill">✓ Grade A · SLA PASS</span>
+        <strong class="trust-score-val" id="hero-score-val">73.2</strong>
+        <span class="trust-grade-pill" id="hero-grade-pill" data-sla="FAIL">✕ Grade B · SLA FAIL</span>
       </div>
     </div>
 
@@ -78,7 +91,7 @@
           <button type="button" role="tab" id="tab-shortcut" aria-selected="false" data-panel="panel-shortcut">Shortcut &amp; Drift Lab</button>
           <button type="button" role="tab" id="tab-reliability" aria-selected="false" data-panel="panel-reliability">Reliability Coupling</button>
           <button type="button" role="tab" id="tab-inspector" aria-selected="false" data-panel="panel-inspector">Instance &amp; Counterfactual</button>
-          <button type="button" role="tab" id="tab-telemetry" aria-selected="false" data-panel="panel-telemetry">Telemetry &amp; Fairness</button>
+          <button type="button" role="tab" id="tab-telemetry" aria-selected="false" data-panel="panel-telemetry">Telemetry, Stress &amp; Fairness</button>
         </div>
       </nav>
 
@@ -150,6 +163,9 @@
           </label>
           <label for="sla-stab-input">Min Spearman Stability Floor
             <input id="sla-stab-input" type="number" step="0.05" min="0.30" max="0.99" value="0.75">
+          </label>
+          <label for="sla-shift-input">Min Shift Retention Ratio
+            <input id="sla-shift-input" type="number" step="0.05" min="0.10" max="0.99" value="0.70">
           </label>
         </div>
       </fieldset>
