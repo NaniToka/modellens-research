@@ -12,7 +12,7 @@
       color-scheme: light;
     }
 
-    /* Tier 1 & Tier 2 Semantic Design Tokens using light-dark() + oklab neutral mixes */
+    /* Tier 1 & Tier 2 Semantic Design Tokens using light-dark() + high-contrast palette */
     --bg-canvas: light-dark(#f6f8fb, #06090f);
     --bg-surface: light-dark(#ffffff, #0e1420);
     --bg-surface-elevated: light-dark(#f0f4f8, #141c2c);
@@ -22,7 +22,7 @@
     --text-secondary: light-dark(#334155, #cbd5e1);
     --text-muted: light-dark(#475569, #94a3b8);
 
-    /* NVIDIA-inspired precision green + cyan accent tokens meeting >= 4.5:1 text & >= 3:1 UI contrast */
+    /* NVIDIA-inspired precision green + cyan accent tokens (>= 4.5:1 text & >= 3:1 UI contrast) */
     --brand-primary: light-dark(#2b6a00, #76b900);
     --brand-primary-ink: light-dark(#ffffff, #051100);
     --brand-accent: light-dark(#0369a1, #38bdf8);
@@ -34,6 +34,8 @@
     --border-subtle: light-dark(#cbd5e1, #273449);
     --border-strong: light-dark(#94a3b8, #3b4c68);
 
+    /* High-contrast (>= 3:1 against --bg-surface-elevated) slider track and scrollbar tokens */
+    --slider-track: light-dark(#76869c, #647999);
     --scrollbar-track: light-dark(#e2e8f0, #0e1420);
     --scrollbar-thumb: light-dark(#64748b, #475569);
 
@@ -46,6 +48,24 @@
 
     accent-color: var(--brand-primary);
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Legacy scrollbar styling fallback for browsers without scrollbar-color */
+  @supports not (scrollbar-color: auto) {
+    :root, * {
+      scrollbar-width: auto;
+    }
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 6px;
+    }
   }
 
   /* Fallback for browsers without light-dark() */
@@ -66,9 +86,10 @@
       --status-fail: #b91c1c;
       --border-subtle: #cbd5e1;
       --border-strong: #94a3b8;
+      --slider-track: #76869c;
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
         --bg-canvas: #06090f;
         --bg-surface: #0e1420;
         --bg-surface-elevated: #141c2c;
@@ -84,6 +105,7 @@
         --status-fail: #f87171;
         --border-subtle: #273449;
         --border-strong: #3b4c68;
+        --slider-track: #647999;
       }
     }
   }
@@ -100,6 +122,7 @@
       --brand-primary-ink: HighlightText;
       --border-subtle: CanvasText;
       --border-strong: CanvasText;
+      --slider-track: CanvasText;
     }
   }
 }
