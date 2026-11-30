@@ -9,7 +9,9 @@ from modellens.robustness.evaluator import RobustnessEvaluator
 
 
 def run_distribution_shift_benchmark():
-    ds = SyntheticShortcutDataset(n_samples=300, random_seed=42).load()
+    ds = SyntheticShortcutDataset(
+        n_samples=300, train_spurious_corr=0.75, test_spurious_corr=0.75, random_seed=42
+    ).load()
     clf = LogisticRegression(n_iter=100).fit(ds.X_train, ds.y_train)
     X_cov = CovariateShiftSimulator(shift_magnitude=1.5).transform(ds.X_test)
     drift = DriftMonitor(ds.feature_names).evaluate(ds.X_train, X_cov)

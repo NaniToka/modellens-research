@@ -18,13 +18,13 @@ def run_calibration_benchmark():
     test_probs = [p[1] for p in mlp.predict_proba(ds.X_test)]
     test_logits = mlp.predict_logits(ds.X_test)
 
-    platt = PlattScaler().fit(calib_probs, ds.y_calib)
+    platt = PlattScaler(lr=0.05, n_iter=200).fit(calib_logits, ds.y_calib)
     iso = IsotonicCalibrator().fit(calib_probs, ds.y_calib)
     temp = TemperatureScaler().fit(calib_logits, ds.y_calib)
 
     variants = {
         "uncalibrated": test_probs,
-        "platt_scaling": platt.predict_proba(test_probs),
+        "platt_scaling": platt.predict_proba(test_logits),
         "isotonic_regression": iso.predict_proba(test_probs),
         "temperature_scaling": temp.predict_proba(test_logits),
     }
