@@ -1,8 +1,8 @@
 """
-ModelLens: Research Framework for Explanation Stability and Prediction Reliability
+ModelLens: Trustworthy Machine Learning, Explainability, Calibration & Reliability Studio
 """
 
-__version__ = "1.0.0"
+__version__ = "2.0.0"
 __author__ = "NaniToka"
 
 from .config import ModelLensConfig, load_config
