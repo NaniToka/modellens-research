@@ -1,0 +1,11 @@
+name: "conformal_prediction_benchmark"
+methods:
+  - "split_conformal"
+  - "adaptive_prediction_sets"
+  - "mondrian_conformal"
+alpha_levels:
+  - 0.05
+  - 0.10
+  - 0.20
+min_stability_gate: 0.70
+random_seed: 42
