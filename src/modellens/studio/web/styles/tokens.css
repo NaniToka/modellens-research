@@ -1,0 +1,105 @@
+@layer reset, base, theme, components, utilities;
+
+@layer theme {
+  :root {
+    /* MANDATORY: Viewport-wide light/dark theming mapped back to <meta> toggle */
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Tier 1 & Tier 2 Semantic Design Tokens using light-dark() + oklab neutral mixes */
+    --bg-canvas: light-dark(#f6f8fb, #06090f);
+    --bg-surface: light-dark(#ffffff, #0e1420);
+    --bg-surface-elevated: light-dark(#f0f4f8, #141c2c);
+    --bg-surface-subtle: light-dark(#e8eef5, #192234);
+
+    --text-primary: light-dark(#0f172a, #f1f5f9);
+    --text-secondary: light-dark(#334155, #cbd5e1);
+    --text-muted: light-dark(#475569, #94a3b8);
+
+    /* NVIDIA-inspired precision green + cyan accent tokens meeting >= 4.5:1 text & >= 3:1 UI contrast */
+    --brand-primary: light-dark(#2b6a00, #76b900);
+    --brand-primary-ink: light-dark(#ffffff, #051100);
+    --brand-accent: light-dark(#0369a1, #38bdf8);
+
+    --status-pass: light-dark(#15803d, #4ade80);
+    --status-warn: light-dark(#b45309, #fbbf24);
+    --status-fail: light-dark(#b91c1c, #f87171);
+
+    --border-subtle: light-dark(#cbd5e1, #273449);
+    --border-strong: light-dark(#94a3b8, #3b4c68);
+
+    --scrollbar-track: light-dark(#e2e8f0, #0e1420);
+    --scrollbar-thumb: light-dark(#64748b, #475569);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --radius-sm: 0.45rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+
+    accent-color: var(--brand-primary);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Fallback for browsers without light-dark() */
+  @supports not (color: light-dark(white, black)) {
+    :root {
+      --bg-canvas: #f6f8fb;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f0f4f8;
+      --bg-surface-subtle: #e8eef5;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --brand-primary: #2b6a00;
+      --brand-primary-ink: #ffffff;
+      --brand-accent: #0369a1;
+      --status-pass: #15803d;
+      --status-warn: #b45309;
+      --status-fail: #b91c1c;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-canvas: #06090f;
+        --bg-surface: #0e1420;
+        --bg-surface-elevated: #141c2c;
+        --bg-surface-subtle: #192234;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --brand-primary: #76b900;
+        --brand-primary-ink: #051100;
+        --brand-accent: #38bdf8;
+        --status-pass: #4ade80;
+        --status-warn: #fbbf24;
+        --status-fail: #f87171;
+        --border-subtle: #273449;
+        --border-strong: #3b4c68;
+      }
+    }
+  }
+
+  /* Forced Colors Mode accessibility support */
+  @media (forced-colors: active) {
+    :root {
+      --bg-canvas: Canvas;
+      --bg-surface: Canvas;
+      --bg-surface-elevated: Canvas;
+      --text-primary: CanvasText;
+      --text-secondary: CanvasText;
+      --brand-primary: Highlight;
+      --brand-primary-ink: HighlightText;
+      --border-subtle: CanvasText;
+      --border-strong: CanvasText;
+    }
+  }
+}
