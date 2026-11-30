@@ -1,7 +1,10 @@
-# ModelLens Formal Evaluation Protocol
+# ModelLens v2.0 Formal Evaluation Protocol
 
-1. **Preprocessing Isolation**: Fit all imputers, scalers, and encoders exclusively on `train` split.
-2. **Seed Determinism**: Execute each experiment across 5 random seeds (42, 43, 44, 45, 46).
-3. **Calibration Data Split**: Fit Platt, Isotonic, and Temperature scalers on the designated `calib` split.
-4. **Meta-Detector Training**: Fit secondary reliability classifier $g(z_i)$ on `calib` split predictions.
-5. **Statistical Significance**: Report 95% bootstrap confidence intervals and paired Wilcoxon signed-rank p-values.
+Every empirical claim, Studio scorecard, and CLI report in ModelLens adheres to a strict leakage-free experimental protocol:
+
+1. **Preprocessing Isolation**: Fit `StandardScaler`, `MinMaxScaler`, `RobustScaler`, `OrdinalEncoder`, and `TargetEncoder` strictly on `(X_train, y_train)` via `PreprocessingPipeline`. Apply frozen `TransformState` parameters to `val`, `calib`, and `test`.
+2. **Calibration Split Separation**: Fit post-hoc probability calibrators (`PlattScaler`, `IsotonicCalibrator`, `TemperatureScaler`) and conformal predictors (`SplitConformalClassifier`, `AdaptivePredictionSetsClassifier`, `MondrianConformalClassifier`) strictly on `(X_calib, y_calib)`—never on `train` or `test`. Note `PlattScaler` and `TemperatureScaler` operate on unnormalized model logits/margins rather than bounded probabilities.
+3. **Meta-Detector Partitioning**: Extract 5-dimensional reliability vectors $z_i = [u_i, c_i, v_i, s_i, d_i]$ using `ReliabilityFeatureExtractor`, fit `SecondaryReliabilityClassifier` (`D7`) on `calib` errors, and score untouched `test` observations for unbiased AUROC, AUPRC, and Selective Risk-Coverage AURC comparisons.
+4. **Multi-Explainer Fairness**: When constructing pairwise agreement matrices (`MultiExplainerConsensus`), compare attribution methods (`LinearSHAP`, `KernelSHAP`, `LIME`, `Integrated Gradients`) against predictions from the **same underlying model** before computing tie-aware Spearman rank, cosine, or Top-$k$ consensus.
+5. **Statistical Verification**: Aggregate across 5 random seeds `(42, 43, 44, 45, 46)` (`experiments/sweep.py`) reporting 95% bootstrap confidence intervals, paired Wilcoxon signed-rank tests, and Benjamini-Hochberg monotonic FDR corrections when testing multiple hypotheses.
+6. **Reproducibility Auditability**: Persist run parameters, SLA grades, and summary metrics via `ExperimentLedger` (`results/metrics/experiment_ledger.jsonl`) and verify saved checkpoints with SHA-256 checksums (`models/serialization.py`).
