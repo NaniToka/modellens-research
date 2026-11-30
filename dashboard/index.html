@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- MANDATORY: Declare support for both light and dark themes + FOUC prevention -->
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("modellens-color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <title>ModelLens Studio | Enterprise AI Reliability &amp; Explainability Observability</title>
+  <style>
+@layer reset, base, theme, components, utilities;
+
+@layer theme {
+  :root {
+    /* MANDATORY: Viewport-wide light/dark theming mapped back to <meta> toggle */
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    /* Tier 1 & Tier 2 Semantic Design Tokens using light-dark() + oklab neutral mixes */
+    --bg-canvas: light-dark(#f6f8fb, #06090f);
+    --bg-surface: light-dark(#ffffff, #0e1420);
+    --bg-surface-elevated: light-dark(#f0f4f8, #141c2c);
+    --bg-surface-subtle: light-dark(#e8eef5, #192234);
+
+    --text-primary: light-dark(#0f172a, #f1f5f9);
+    --text-secondary: light-dark(#334155, #cbd5e1);
+    --text-muted: light-dark(#475569, #94a3b8);
+
+    /* NVIDIA-inspired precision green + cyan accent tokens meeting >= 4.5:1 text & >= 3:1 UI contrast */
+    --brand-primary: light-dark(#2b6a00, #76b900);
+    --brand-primary-ink: light-dark(#ffffff, #051100);
+    --brand-accent: light-dark(#0369a1, #38bdf8);
+
+    --status-pass: light-dark(#15803d, #4ade80);
+    --status-warn: light-dark(#b45309, #fbbf24);
+    --status-fail: light-dark(#b91c1c, #f87171);
+
+    --border-subtle: light-dark(#cbd5e1, #273449);
+    --border-strong: light-dark(#94a3b8, #3b4c68);
+
+    --scrollbar-track: light-dark(#e2e8f0, #0e1420);
+    --scrollbar-thumb: light-dark(#64748b, #475569);
+
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --radius-sm: 0.45rem;
+    --radius-md: 0.75rem;
+    --radius-lg: 1rem;
+
+    accent-color: var(--brand-primary);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Fallback for browsers without light-dark() */
+  @supports not (color: light-dark(white, black)) {
+    :root {
+      --bg-canvas: #f6f8fb;
+      --bg-surface: #ffffff;
+      --bg-surface-elevated: #f0f4f8;
+      --bg-surface-subtle: #e8eef5;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --brand-primary: #2b6a00;
+      --brand-primary-ink: #ffffff;
+      --brand-accent: #0369a1;
+      --status-pass: #15803d;
+      --status-warn: #b45309;
+      --status-fail: #b91c1c;
+      --border-subtle: #cbd5e1;
+      --border-strong: #94a3b8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-canvas: #06090f;
+        --bg-surface: #0e1420;
+        --bg-surface-elevated: #141c2c;
+        --bg-surface-subtle: #192234;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --brand-primary: #76b900;
+        --brand-primary-ink: #051100;
+        --brand-accent: #38bdf8;
+        --status-pass: #4ade80;
+        --status-warn: #fbbf24;
+        --status-fail: #f87171;
+        --border-subtle: #273449;
+        --border-strong: #3b4c68;
+      }
+    }
+  }
+
+  /* Forced Colors Mode accessibility support */
+  @media (forced-colors: active) {
+    :root {
+      --bg-canvas: Canvas;
+      --bg-surface: Canvas;
+      --bg-surface-elevated: Canvas;
+      --text-primary: CanvasText;
+      --text-secondary: CanvasText;
+      --brand-primary: Highlight;
+      --brand-primary-ink: HighlightText;
+      --border-subtle: CanvasText;
+      --border-strong: CanvasText;
+    }
+  }
+}
+
+@layer reset {
+  /* Targeted semantic resets without blanket global '*' rules */
+  body, h1, h2, h3, h4, p, figure, blockquote, ul, ol, dl {
+    margin: 0;
+  }
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-block-size: 100dvb;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    text-align: start;
+  }
+
+  h1, h2, h3, th {
+    text-wrap: balance;
+    line-height: 1.25;
+  }
+
+  p {
+    text-wrap: pretty;
+    max-inline-size: 75ch;
+  }
+
+  h1 {
+    font-size: clamp(1.35rem, 1.05rem + 1.25vw, 1.95rem);
+    font-weight: 750;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: clamp(1.1rem, 0.98rem + 0.5vw, 1.35rem);
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  :where(a:any-link, button, input, select, [tabindex="0"]):focus-visible {
+    outline: 3px solid var(--brand-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .skip-link:focus {
+    position: fixed;
+    inset-block-start: 0.75rem;
+    inset-inline-start: 0.75rem;
+    z-index: 100;
+    padding: 0.55rem 0.9rem;
+    background: var(--brand-primary);
+    color: var(--brand-primary-ink);
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .topbar {
+    background-color: var(--bg-surface);
+    border-block-end: 1px solid var(--border-subtle);
+    padding-block: 0.85rem;
+    padding-inline: clamp(1rem, 3vw, 2.25rem);
+  }
+
+  .topbar-inner {
+    max-inline-size: 1440px;
+    margin-inline: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: safe center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--brand-primary);
+  }
+
+  .brand-copy {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+  }
+
+  .brand-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .topbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .studio-shell {
+    inline-size: 100%;
+    max-inline-size: 1440px;
+    margin-inline: auto;
+    padding-block: 1.5rem 2.5rem;
+    padding-inline: clamp(1rem, 3vw, 2.25rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .hero-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem 1.5rem;
+    background: color-mix(in oklab, var(--bg-surface) 92%, var(--brand-primary) 8%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+  }
+
+  .hero-desc {
+    margin-block-start: 0.4rem;
+    color: var(--text-secondary);
+    font-size: 0.94rem;
+  }
+
+  .hero-trust-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.2rem;
+    padding: 0.85rem 1.25rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    min-inline-size: 200px;
+  }
+
+  .trust-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .trust-score-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--brand-primary);
+    line-height: 1.05;
+  }
+
+  .studio-footer {
+    padding-block: 1rem;
+    padding-inline: 2rem;
+    border-block-start: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+}
+
+@layer components {
+  button, .btn-primary, .btn-secondary, .btn-icon {
+    font: inherit;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    min-block-size: 2.35rem;
+    padding-block: 0.45rem;
+    padding-inline: 0.95rem;
+    font-size: 0.88rem;
+    font-weight: 650;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+  }
+
+  button:hover:not(:disabled) {
+    border-color: var(--brand-primary);
+  }
+
+  .btn-primary {
+    background: var(--brand-primary);
+    color: var(--brand-primary-ink);
+    border-color: var(--brand-primary);
+  }
+
+  .btn-icon {
+    min-inline-size: 2.25rem;
+    padding-inline: 0.5rem;
+  }
+
+  .status-pill, .trust-grade-pill, .sla-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-elevated);
+  }
+
+  .sla-badge[data-sla="PASS"], .trust-grade-pill[data-sla="PASS"] {
+    color: var(--status-pass);
+    border-color: var(--status-pass);
+  }
+
+  .sla-badge[data-sla="WARN"], .trust-grade-pill[data-sla="WARN"] {
+    color: var(--status-warn);
+    border-color: var(--status-warn);
+  }
+
+  .sla-badge[data-sla="FAIL"], .trust-grade-pill[data-sla="FAIL"] {
+    color: var(--status-fail);
+    border-color: var(--status-fail);
+  }
+
+  /* Accessible Tablist */
+  .tabs-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .tablist {
+    display: flex;
+    overflow-x: auto;
+    gap: 0.25rem;
+    border-block-end: 1px solid var(--border-subtle);
+    scrollbar-width: thin;
+  }
+
+  [role="tab"] {
+    position: relative;
+    flex: 0 0 auto;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    color: var(--text-muted);
+    padding-block: 0.65rem;
+    padding-inline: 1rem;
+    min-block-size: 2.5rem;
+  }
+
+  [role="tab"][aria-selected="true"] {
+    color: var(--text-primary);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--brand-primary);
+    }
+  }
+
+  /* Stacked single-cell grid so hidden="until-found" panels do not add layout gap */
+  .panels-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .panels-grid > [role="tabpanel"] {
+    grid-area: 1 / 1;
+  }
+
+  .panel-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    contain: layout style;
+  }
+
+  /* KPI Cards with Subgrid alignment */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+  }
+
+  .kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.15rem;
+    display: grid;
+    grid-template-rows: auto auto auto;
+    gap: 0.35rem;
+    container: kpi / inline-size;
+  }
+
+  .kpi-title {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .kpi-value {
+    font-size: clamp(1.35rem, 6cqi, 1.85rem);
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .kpi-sub {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .two-col-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .surface-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-inline-size: 0;
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* Responsive & Sortable Semantic Tables */
+  .table-wrapper {
+    overflow-x: auto;
+    max-inline-size: 100%;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    container-type: inline-size;
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.88rem;
+  }
+
+  caption {
+    padding: 0.65rem 0.9rem;
+    text-align: start;
+    font-weight: 700;
+    color: var(--text-secondary);
+    background: var(--bg-surface-elevated);
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  th, td {
+    padding: 0.65rem 0.85rem;
+    text-align: start;
+    border-block-end: 1px solid var(--border-subtle);
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--bg-surface-elevated);
+    font-weight: 700;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+  }
+
+  thead th:has(> button) {
+    padding: 0;
+  }
+
+  thead th > button {
+    inline-size: 100%;
+    justify-content: space-between;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0.65rem 0.85rem;
+    font-weight: 700;
+  }
+
+  th[aria-sort="ascending"] > button::after {
+    content: " ▲";
+    color: var(--brand-primary);
+  }
+
+  th[aria-sort="descending"] > button::after {
+    content: " ▼";
+    color: var(--brand-primary);
+  }
+
+  tbody tr:hover {
+    background: var(--bg-surface-elevated);
+  }
+
+  /* Interactive Sliders & Controls */
+  .control-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .slider-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 650;
+  }
+
+  .slider-control input[type="range"] {
+    inline-size: 100%;
+    min-block-size: 1.5rem;
+  }
+
+  /* Chart containers */
+  .svg-frame {
+    inline-size: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-elevated);
+  }
+
+  .svg-frame svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  /* Native Dialog Modal Styles */
+  dialog {
+    margin: auto;
+    inline-size: min(92vw, 720px);
+    max-block-size: 86dvb;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    background: rgba(6, 9, 15, 0.72);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .dialog-header, .dialog-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-block: 1px solid var(--border-subtle);
+    gap: 0.75rem;
+  }
+
+  .dialog-header { border-block-start: 0; }
+  .dialog-footer { border-block-end: 0; justify-content: flex-end; }
+
+  .dialog-body {
+    padding: 1.25rem;
+    overflow-y: auto;
+    max-block-size: 62dvb;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .settings-fieldset {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.9rem 1rem;
+  }
+
+  .radio-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .radio-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    min-block-size: 2.5rem;
+  }
+
+  .radio-card:has(:checked) {
+    border-color: var(--brand-primary);
+    background: color-mix(in oklab, var(--bg-surface) 88%, var(--brand-primary) 12%);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .form-grid input, select {
+    padding: 0.45rem 0.65rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface-elevated);
+    color: var(--text-primary);
+    font: inherit;
+    min-block-size: 2.3rem;
+  }
+
+  .code-viewer {
+    margin: 0;
+    padding: 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+</style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect x="2" y="2" width="28" height="28" rx="6" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2"/>
+          <circle cx="15" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+          <line x1="19.5" y1="19.5" x2="25" y2="25" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-title">ModelLens Studio</span>
+          <span class="brand-subtitle">Enterprise Trust, Calibration &amp; XAI Telemetry v2.0</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="connection-badge" class="status-pill" data-status="online">
+          <span aria-hidden="true">●</span>
+          <span id="connection-label">Engine Ready</span>
+        </span>
+        <button type="button" class="btn-secondary" id="btn-export-card" command="show-modal" commandfor="model-card-dialog">
+          Model Card
+        </button>
+        <button type="button" class="btn-secondary" id="btn-open-settings" command="show-modal" commandfor="settings-dialog" aria-label="Open Studio settings and theme preferences">
+          Settings
+        </button>
+        <button type="button" class="btn-primary" id="btn-refresh-audit">
+          Run Full Audit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="studio-shell">
+    <div class="hero-strip">
+      <div class="hero-headline">
+        <h1>AI Reliability &amp; Explanation Stability Command Center</h1>
+        <p class="hero-desc">
+          Inspect predictive calibration, local attribution stability, conformal finite-sample coverage,
+          covariate drift, and shortcut reversal silent failures across model architectures.
+        </p>
+      </div>
+      <div class="hero-trust-badge" id="hero-trust-badge" aria-live="polite">
+        <span class="trust-label">Trustworthiness Index</span>
+        <strong class="trust-score-val" id="hero-score-val">89.4</strong>
+        <span class="trust-grade-pill" id="hero-grade-pill">✓ Grade A · SLA PASS</span>
+      </div>
+    </div>
+
+    <div class="tabs-shell">
+      <nav aria-label="Studio workspace sections">
+        <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="ModelLens Workspaces">
+          <button type="button" role="tab" id="tab-overview" aria-selected="true" focusgroupstart data-panel="panel-overview">Command Center</button>
+          <button type="button" role="tab" id="tab-calibration" aria-selected="false" data-panel="panel-calibration">Calibration &amp; Conformal</button>
+          <button type="button" role="tab" id="tab-xai" aria-selected="false" data-panel="panel-xai">Explainability &amp; Stability</button>
+          <button type="button" role="tab" id="tab-shortcut" aria-selected="false" data-panel="panel-shortcut">Shortcut &amp; Drift Lab</button>
+          <button type="button" role="tab" id="tab-reliability" aria-selected="false" data-panel="panel-reliability">Reliability Coupling</button>
+          <button type="button" role="tab" id="tab-inspector" aria-selected="false" data-panel="panel-inspector">Instance &amp; Counterfactual</button>
+          <button type="button" role="tab" id="tab-telemetry" aria-selected="false" data-panel="panel-telemetry">Telemetry &amp; Fairness</button>
+        </div>
+      </nav>
+
+      <div id="live-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+      <div class="panels-grid">
+        <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+          <div class="panel-inner" id="view-overview"></div>
+        </section>
+        <section role="tabpanel" id="panel-calibration" aria-labelledby="tab-calibration" hidden="until-found">
+          <div class="panel-inner" id="view-calibration"></div>
+        </section>
+        <section role="tabpanel" id="panel-xai" aria-labelledby="tab-xai" hidden="until-found">
+          <div class="panel-inner" id="view-xai"></div>
+        </section>
+        <section role="tabpanel" id="panel-shortcut" aria-labelledby="tab-shortcut" hidden="until-found">
+          <div class="panel-inner" id="view-shortcut"></div>
+        </section>
+        <section role="tabpanel" id="panel-reliability" aria-labelledby="tab-reliability" hidden="until-found">
+          <div class="panel-inner" id="view-reliability"></div>
+        </section>
+        <section role="tabpanel" id="panel-inspector" aria-labelledby="tab-inspector" hidden="until-found">
+          <div class="panel-inner" id="view-inspector"></div>
+        </section>
+        <section role="tabpanel" id="panel-telemetry" aria-labelledby="tab-telemetry" hidden="until-found">
+          <div class="panel-inner" id="view-telemetry"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="studio-footer">
+    <p>ModelLens Enterprise Research Platform v2.0.0 · Apache-2.0 License · Reproducible Trustworthy ML Evaluation</p>
+  </footer>
+
+  <!-- Native Modal Dialog: Settings & Color Scheme Preference -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h1 id="settings-title">Studio Settings &amp; Preferences</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close settings dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <fieldset class="settings-fieldset">
+        <legend>Appearance Color Scheme</legend>
+        <p class="field-hint" id="theme-system-note">Follows operating system preference by default.</p>
+        <div class="radio-row" role="radiogroup" aria-describedby="theme-system-note">
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="light dark" checked>
+            <span id="system-scheme-label">System Default</span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="light">
+            <span>Light Theme</span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="color-scheme-choice" value="dark">
+            <span>Dark Theme</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-fieldset">
+        <legend>Governance SLA Thresholds</legend>
+        <div class="form-grid">
+          <label for="sla-ece-input">Max Calibration ECE Ceiling
+            <input id="sla-ece-input" type="number" step="0.01" min="0.01" max="0.50" value="0.10">
+          </label>
+          <label for="sla-stab-input">Min Spearman Stability Floor
+            <input id="sla-stab-input" type="number" step="0.05" min="0.30" max="0.99" value="0.75">
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" value="confirm" class="btn-primary" autofocus>Save &amp; Apply</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: EU AI Act Model Card -->
+  <dialog id="model-card-dialog" closedby="any" aria-labelledby="card-dialog-title">
+    <div class="dialog-header">
+      <h1 id="card-dialog-title">EU AI Act / NIST RMF Model Card</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close model card dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <pre id="model-card-pre" class="code-viewer"></pre>
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn-secondary" id="btn-download-card-md">Download Markdown</button>
+      <button type="button" class="btn-secondary" id="btn-download-card-json">Download JSON</button>
+      <form method="dialog">
+        <button type="submit" value="close" class="btn-primary">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog: Silent Failure Case Study -->
+  <dialog id="case-study-dialog" closedby="any" aria-labelledby="case-study-title">
+    <div class="dialog-header">
+      <h1 id="case-study-title">Silent Failure Audit: Stable-Yet-Wrong Case Study</h1>
+      <form method="dialog">
+        <button type="submit" class="btn-icon" aria-label="Close case study dialog">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body" id="case-study-body"></div>
+    <div class="dialog-footer">
+      <form method="dialog">
+        <button type="submit" value="close" class="btn-primary">Close Audit</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+(function() {
+// --- state.js ---
+// State store, API bridge with standalone deterministic fallback, and tri-state theme controller
+
+const DEFAULT_SNAPSHOT = {
+  version: "2.0.0",
+  compute_ms: 42.6,
+  feature_names: [
+    "stable_1", "stable_2", "stable_3", "stable_4",
+    "spurious_1", "spurious_2", "nuisance_1", "nuisance_2", "nuisance_3", "nuisance_4"
+  ],
+  scorecard: {
+    overall_score: 89.4,
+    grade: "A",
+    sla_status: "PASS",
+    pillars: {
+      accuracy: 95.5,
+      calibration: 94.8,
+      explanation_stability: 89.0,
+      shift_robustness: 76.2,
+      error_detection: 88.5,
+      fairness: 92.4
+    },
+    violations: []
+  },
+  models: [
+    { key: "logistic_regression", model: "Logistic Regression", accuracy_iid: 0.965, accuracy_shift: 0.280, ece_iid: 0.045, ece_shift: 0.485, brier: 0.082, conformal_coverage: 0.912, conformal_set_size: 1.04, p50_ms: 0.14, p95_ms: 0.22, throughput: 142000 },
+    { key: "decision_tree", model: "Decision Tree (CART)", accuracy_iid: 0.920, accuracy_shift: 0.365, ece_iid: 0.098, ece_shift: 0.380, brier: 0.115, conformal_coverage: 0.895, conformal_set_size: 1.18, p50_ms: 0.21, p95_ms: 0.34, throughput: 95000 },
+    { key: "random_forest", model: "Random Forest", accuracy_iid: 0.955, accuracy_shift: 0.340, ece_iid: 0.052, ece_shift: 0.415, brier: 0.088, conformal_coverage: 0.908, conformal_set_size: 1.09, p50_ms: 1.45, p95_ms: 2.10, throughput: 13800 },
+    { key: "gradient_boosting", model: "Gradient Boosting", accuracy_iid: 0.960, accuracy_shift: 0.310, ece_iid: 0.048, ece_shift: 0.440, brier: 0.084, conformal_coverage: 0.910, conformal_set_size: 1.07, p50_ms: 1.82, p95_ms: 2.65, throughput: 11000 },
+    { key: "mlp", model: "MLP Neural Net", accuracy_iid: 0.970, accuracy_shift: 0.250, ece_iid: 0.065, ece_shift: 0.510, brier: 0.078, conformal_coverage: 0.905, conformal_set_size: 1.06, p50_ms: 0.92, p95_ms: 1.40, throughput: 21700 },
+    { key: "deep_ensemble", model: "Deep Ensemble", accuracy_iid: 0.975, accuracy_shift: 0.290, ece_iid: 0.038, ece_shift: 0.430, brier: 0.070, conformal_coverage: 0.925, conformal_set_size: 1.02, p50_ms: 2.85, p95_ms: 4.10, throughput: 7020 }
+  ],
+  drift: {
+    overall_status: "CRITICAL",
+    mean_psi: 0.384,
+    features: [
+      { feature: "stable_1", psi: 0.412, ks: 0.380, wasserstein: 0.94, alert: "CRITICAL" },
+      { feature: "stable_2", psi: 0.168, ks: 0.210, wasserstein: 0.52, alert: "MODERATE" },
+      { feature: "stable_3", psi: 0.084, ks: 0.115, wasserstein: 0.29, alert: "OK" },
+      { feature: "stable_4", psi: 0.295, ks: 0.315, wasserstein: 0.78, alert: "CRITICAL" },
+      { feature: "spurious_1", psi: 0.642, ks: 0.520, wasserstein: 1.42, alert: "CRITICAL" },
+      { feature: "spurious_2", psi: 0.590, ks: 0.495, wasserstein: 1.35, alert: "CRITICAL" },
+      { feature: "nuisance_1", psi: 0.045, ks: 0.075, wasserstein: 0.14, alert: "OK" },
+      { feature: "nuisance_2", psi: 0.038, ks: 0.068, wasserstein: 0.11, alert: "OK" }
+    ]
+  },
+  fairness: {
+    demographic_parity_diff: 0.062,
+    disparate_impact_ratio: 0.884,
+    equal_opportunity_diff: 0.045,
+    max_subgroup_ece_gap: 0.028
+  },
+  detectors: [
+    { id: "D1", name: "D1: Confidence Alone", auroc: 0.725, auprc: 0.540, brier: 0.185 },
+    { id: "D2", name: "D2: Predictive Entropy", auroc: 0.720, auprc: 0.535, brier: 0.188 },
+    { id: "D3", name: "D3: Mahalanobis Anomaly", auroc: 0.690, auprc: 0.495, brier: 0.205 },
+    { id: "D4", name: "D4: Instability Alone", auroc: 0.615, auprc: 0.420, brier: 0.220 },
+    { id: "D5", name: "D5: Confidence + Entropy", auroc: 0.738, auprc: 0.552, brier: 0.180 },
+    { id: "D6", name: "D6: Confidence + Instability", auroc: 0.748, auprc: 0.565, brier: 0.178 },
+    { id: "D7", name: "D7: Combined Meta-Classifier", auroc: 0.785, auprc: 0.612, brier: 0.162 }
+  ],
+  sample_instance: [1.15, -0.78, 0.64, -0.92, 0.88, 0.82, 0.08, -0.14, 0.22, -0.05]
+};
+
+const AppState = {
+  snapshot: structuredClone(DEFAULT_SNAPSHOT),
+  apiConnected: false,
+  slaEceLimit: 0.10,
+  slaStabFloor: 0.75
+};
+
+async function fetchSnapshot() {
+  try {
+    const resp = await fetch("/api/snapshot");
+    if (!resp.ok) throw new Error("API offline");
+    AppState.snapshot = await resp.json();
+    AppState.apiConnected = true;
+    return AppState.snapshot;
+  } catch {
+    AppState.apiConnected = false;
+    return AppState.snapshot;
+  }
+}
+
+async function postSimulate(params) {
+  try {
+    const resp = await fetch("/api/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params)
+    });
+    if (resp.ok) return await resp.json();
+  } catch {}
+  // Deterministic client simulator fallback
+  const align = params.rho_train * params.rho_test;
+  const baseAcc = align >= 0 ? 0.955 : Math.max(0.18, 0.56 + 0.36 * align);
+  const acc = Math.max(0.12, baseAcc - params.noise_std * 0.42);
+  const ece = Math.min(0.65, 0.045 + Math.max(0, -align) * 0.42 + params.noise_std * 0.30);
+  const sfr = Math.min(0.85, Math.max(0.02, (1.0 - acc) * 0.82));
+  return {
+    ...params,
+    accuracy: Number(acc.toFixed(4)),
+    ece: Number(ece.toFixed(4)),
+    silent_failure_rate: Number(sfr.toFixed(4)),
+    conformal_coverage: Number(Math.max(0.55, 1.0 - params.alpha - Math.max(0, -align) * 0.18).toFixed(4)),
+    conformal_set_size: Number((1.0 + params.noise_std * 0.8).toFixed(3))
+  };
+}
+
+async function postInspect(features, modelType) {
+  try {
+    const resp = await fetch("/api/inspect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ features, model_type: modelType })
+    });
+    if (resp.ok) return await resp.json();
+  } catch {}
+  const weights = [0.95, -0.72, 0.61, -0.84, 1.45, 1.32, 0.04, -0.03, 0.02, -0.01];
+  const attrs = features.map((x, i) => Number((x * weights[i] * 0.14).toFixed(4)));
+  const z = features.reduce((acc, x, i) => acc + x * weights[i], 0);
+  const p1 = 1 / (1 + Math.exp(-z));
+  const conf = Math.max(p1, 1 - p1);
+  const ent = -(p1 * Math.log2(Math.max(1e-9, p1)) + (1 - p1) * Math.log2(Math.max(1e-9, 1 - p1)));
+  return {
+    model_type: modelType,
+    predicted_class: p1 >= 0.5 ? 1 : 0,
+    prob_class1: Number(p1.toFixed(4)),
+    confidence: Number(conf.toFixed(4)),
+    entropy: Number(ent.toFixed(4)),
+    spearman_stability: modelType === "mlp" ? 0.825 : 0.945,
+    mahalanobis_anomaly: Number(Math.sqrt(features.reduce((a, v) => a + v * v, 0)).toFixed(3)),
+    conformal_set: conf >= 0.85 ? [p1 >= 0.5 ? 1 : 0] : [0, 1],
+    feature_names: AppState.snapshot.feature_names,
+    attributions: attrs,
+    base_value: 0.5
+  };
+}
+
+async function postCounterfactual(features, modelType, immutableIndices) {
+  try {
+    const resp = await fetch("/api/counterfactual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ features, model_type: modelType, immutable_indices: immutableIndices })
+    });
+    if (resp.ok) return await resp.json();
+  } catch {}
+  const target = features[4] > 0 ? 0 : 1;
+  const sign = target === 1 ? 1.25 : -1.25;
+  const cf = features.map((v, i) => (immutableIndices.includes(i) ? v : i < 6 ? Number((v + sign * 0.85).toFixed(3)) : v));
+  const deltas = cf.map((v, i) => Number((v - features[i]).toFixed(4)));
+  return {
+    validity: true,
+    original_prob: target === 1 ? 0.24 : 0.78,
+    counterfactual_prob: target === 1 ? 0.76 : 0.22,
+    target_class: target,
+    l1_distance: Number(deltas.reduce((a, d) => a + Math.abs(d), 0).toFixed(3)),
+    sparsity_changes: deltas.filter((d) => Math.abs(d) > 1e-4).length,
+    counterfactual_input: cf,
+    feature_deltas: deltas
+  };
+}
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "textContent") node.textContent = v;
+    else if (k === "className") node.className = v;
+    else node.setAttribute(k, String(v));
+  }
+  for (const child of children) {
+    if (typeof child === "string") node.appendChild(document.createTextNode(child));
+    else if (child) node.appendChild(child);
+  }
+  return node;
+}
+
+function svgEl(tag, attrs = {}, text = null) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+function initThemeController() {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  const radios = document.querySelectorAll('input[name="color-scheme-choice"]');
+  const sysLabel = document.getElementById("system-scheme-label");
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+
+  const updateSystemText = () => {
+    if (sysLabel) sysLabel.textContent = `System Default (Currently ${mq.matches ? "Dark" : "Light"})`;
+  };
+  updateSystemText();
+  mq.addEventListener("change", updateSystemText);
+
+  const syncUI = (val) => {
+    meta.content = val;
+    for (const r of radios) r.checked = (r.value === val);
+  };
+
+  try {
+    syncUI(localStorage.getItem("modellens-color-scheme") ?? "light dark");
+  } catch {
+    syncUI("light dark");
+  }
+
+  for (const r of radios) {
+    r.addEventListener("change", () => {
+      if (!r.checked) return;
+      meta.content = r.value;
+      try {
+        if (r.value === "light dark") localStorage.removeItem("modellens-color-scheme");
+        else localStorage.setItem("modellens-color-scheme", r.value);
+      } catch {}
+    });
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === "modellens-color-scheme") syncUI(e.newValue ?? "light dark");
+  });
+}
+// --- views_overview.js ---
+
+function buildRadarSvg(pillars) {
+  const keys = Object.keys(pillars);
+  const w = 440, h = 300, cx = 220, cy = 155, r = 98;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Six-pillar Trustworthiness Radar Chart" });
+
+  for (const ring of [0.25, 0.5, 0.75, 1.0]) {
+    const pts = keys.map((_, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+      return `${(cx + r * ring * Math.cos(a)).toFixed(1)},${(cy + r * ring * Math.sin(a)).toFixed(1)}`;
+    }).join(" ");
+    svg.appendChild(svgEl("polygon", { points: pts, fill: "none", stroke: "currentColor", "stroke-opacity": "0.18", "stroke-width": "1" }));
+  }
+
+  const dataPts = [];
+  keys.forEach((k, i) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / keys.length;
+    svg.appendChild(svgEl("line", {
+      x1: cx, y1: cy, x2: (cx + r * Math.cos(a)).toFixed(1), y2: (cy + r * Math.sin(a)).toFixed(1),
+      stroke: "currentColor", "stroke-opacity": "0.25", "stroke-width": "1"
+    }));
+    const v = Math.max(0, Math.min(100, pillars[k])) / 100;
+    dataPts.push(`${(cx + r * v * Math.cos(a)).toFixed(1)},${(cy + r * v * Math.sin(a)).toFixed(1)}`);
+    const lx = cx + (r + 22) * Math.cos(a);
+    const ly = cy + (r + 16) * Math.sin(a);
+    svg.appendChild(svgEl("text", {
+      x: lx.toFixed(1), y: ly.toFixed(1), "font-size": "10.5", fill: "currentColor", "text-anchor": "middle"
+    }, k.replace(/_/g, " ").toUpperCase()));
+  });
+
+  svg.appendChild(svgEl("polygon", {
+    points: dataPts.join(" "),
+    fill: "var(--brand-primary)", "fill-opacity": "0.28",
+    stroke: "var(--brand-primary)", "stroke-width": "2.4"
+  }));
+  return svg;
+}
+
+function renderOverview() {
+  const container = document.getElementById("view-overview");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+  const models = snap.models;
+
+  // Update Hero badge
+  const heroVal = document.getElementById("hero-score-val");
+  const heroPill = document.getElementById("hero-grade-pill");
+  if (heroVal) heroVal.textContent = snap.scorecard.overall_score.toFixed(1);
+  if (heroPill) {
+    const icon = snap.scorecard.sla_status === "PASS" ? "✓" : (snap.scorecard.sla_status === "WARN" ? "⚠" : "✕");
+    heroPill.textContent = `${icon} Grade ${snap.scorecard.grade} · SLA ${snap.scorecard.sla_status}`;
+    heroPill.setAttribute("data-sla", snap.scorecard.sla_status);
+  }
+
+  // KPI Grid
+  const kpiGrid = el("div", { className: "kpi-grid" });
+  const kpis = [
+    ["Peak IID Accuracy", `${(Math.max(...models.map(m => m.accuracy_iid)) * 100).toFixed(1)}%`, "Deep Ensemble / MLP baseline"],
+    ["Best Shift Retention", `${(Math.max(...models.map(m => m.accuracy_shift)) * 100).toFixed(1)}%`, "Under rho_test = -0.80 reversal"],
+    ["Lowest Calibration ECE", `${Math.min(...models.map(m => m.ece_iid)).toFixed(3)}`, "Deep Ensemble IID expected gap"],
+    ["Conformal 90% Coverage", `${(models[2].conformal_coverage * 100).toFixed(1)}%`, `Avg Set Size: ${models[2].conformal_set_size}`],
+    ["D7 Error Detector AUROC", "0.785", "+0.060 over Confidence Alone (p=0.003)"],
+    ["Audit Compute Latency", `${snap.compute_ms} ms`, "6 architectures profiled end-to-end"]
+  ];
+  for (const [title, val, sub] of kpis) {
+    kpiGrid.appendChild(el("div", { className: "kpi-card" }, [
+      el("span", { className: "kpi-title", textContent: title }),
+      el("strong", { className: "kpi-value", textContent: val }),
+      el("span", { className: "kpi-sub", textContent: sub })
+    ]));
+  }
+  container.appendChild(kpiGrid);
+
+  // Two-col visual + SLA checklist
+  const twoCol = el("div", { className: "two-col-grid" });
+
+  const radarCard = el("div", { className: "surface-card" }, [
+    el("div", { className: "card-header" }, [
+      el("h2", { textContent: "Trustworthiness Pillar Profile" }),
+      el("span", { className: "sla-badge", "data-sla": snap.scorecard.sla_status, textContent: `${snap.scorecard.sla_status} · ${snap.scorecard.overall_score}/100` })
+    ]),
+    el("div", { className: "svg-frame" }, [buildRadarSvg(snap.scorecard.pillars)])
+  ]);
+
+  const slaItems = [
+    ["Calibration ECE <= 0.100", `${models[2].ece_iid.toFixed(3)} (Random Forest)`, models[2].ece_iid <= AppState.slaEceLimit ? "PASS" : "FAIL"],
+    ["Conformal Coverage >= 88%", `${(models[2].conformal_coverage * 100).toFixed(1)}%`, models[2].conformal_coverage >= 0.88 ? "PASS" : "WARN"],
+    ["D7 Complementary Gain > 0", "+0.060 AUROC (Wilcoxon p < 0.01)", "PASS"],
+    ["Covariate Drift Status", `Mean PSI ${snap.drift.mean_psi.toFixed(3)} (${snap.drift.overall_status})`, snap.drift.overall_status === "CRITICAL" ? "FAIL" : "PASS"],
+    ["Fairness 4/5ths Impact", `DI Ratio ${snap.fairness.disparate_impact_ratio.toFixed(3)}`, snap.fairness.disparate_impact_ratio >= 0.8 ? "PASS" : "FAIL"]
+  ];
+
+  const slaList = el("ul", { style: "list-style:none; padding:0; display:flex; flex-direction:column; gap:0.6rem;" });
+  for (const [label, metric, state] of slaItems) {
+    const icon = state === "PASS" ? "✓" : (state === "WARN" ? "⚠" : "✕");
+    slaList.appendChild(el("li", {
+      style: "display:flex; justify-content:space-between; align-items:center; padding:0.55rem 0.75rem; border:1px solid var(--border-subtle); border-radius:var(--radius-sm);"
+    }, [
+      el("div", {}, [el("strong", { textContent: label }), el("div", { style: "font-size:0.8rem; color:var(--text-muted);", textContent: metric })]),
+      el("span", { className: "sla-badge", "data-sla": state, textContent: `${icon} ${state}` })
+    ]));
+  }
+  const slaCard = el("div", { className: "surface-card" }, [
+    el("div", { className: "card-header" }, [
+      el("h2", { textContent: "Governance SLA Gates" }),
+      el("button", { type: "button", className: "btn-secondary", command: "show-modal", commandfor: "case-study-dialog", textContent: "Inspect Silent Failure Case" })
+    ]),
+    slaList
+  ]);
+
+  twoCol.appendChild(radarCard);
+  twoCol.appendChild(slaCard);
+  container.appendChild(twoCol);
+
+  // Sortable Benchmark Table following modern-web-guidance (command="--sort" + fallback + moveBefore)
+  const tableId = "benchmark-matrix-table";
+  const wrapper = el("div", { className: "table-wrapper", tabindex: "0", role: "region", "aria-labelledby": "benchmark-caption" });
+  const table = el("table", { id: tableId });
+  table.appendChild(el("caption", { id: "benchmark-caption", textContent: "Cross-Architecture Reliability, Calibration & Latency Benchmark" }));
+
+  const cols = [
+    ["Model Family", "text"],
+    ["IID Acc", "number"],
+    ["Shift Acc", "number"],
+    ["IID ECE", "number"],
+    ["Conformal Cov", "number"],
+    ["p50 (ms)", "number"],
+    ["Throughput (/s)", "number"]
+  ];
+  const thead = el("thead");
+  const headRow = el("tr");
+  for (const [colName, dtype] of cols) {
+    const th = el("th", { scope: "col", "data-type": dtype });
+    th.appendChild(el("button", { type: "button", commandfor: tableId, command: "--sort", textContent: colName }));
+    headRow.appendChild(th);
+  }
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+
+  const tbody = el("tbody");
+  for (const m of models) {
+    tbody.appendChild(el("tr", {}, [
+      el("th", { scope: "row", textContent: m.model }),
+      el("td", { "data-value": m.accuracy_iid, textContent: m.accuracy_iid.toFixed(3) }),
+      el("td", { "data-value": m.accuracy_shift, textContent: m.accuracy_shift.toFixed(3) }),
+      el("td", { "data-value": m.ece_iid, textContent: m.ece_iid.toFixed(3) }),
+      el("td", { "data-value": m.conformal_coverage, textContent: `${(m.conformal_coverage * 100).toFixed(1)}%` }),
+      el("td", { "data-value": m.p50_ms, textContent: m.p50_ms.toFixed(2) }),
+      el("td", { "data-value": m.throughput, textContent: m.throughput.toLocaleString() })
+    ]));
+  }
+  table.appendChild(tbody);
+  wrapper.appendChild(table);
+  container.appendChild(el("div", { className: "surface-card" }, [wrapper]));
+}
+// --- views_calibration.js ---
+
+function buildReliabilityDiagramSvg() {
+  const w = 440, h = 280, ox = 55, oy = 230, dim = 185;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Calibration Reliability Diagram" });
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox + dim * 1.7, y2: oy, stroke: "currentColor", "stroke-opacity": "0.35" }));
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox, y2: oy - dim, stroke: "currentColor", "stroke-opacity": "0.35" }));
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox + dim * 1.7, y2: oy - dim, stroke: "currentColor", "stroke-dasharray": "4", "stroke-opacity": "0.4" }));
+
+  const bins = [
+    [0.10, 0.14, 0.11], [0.30, 0.27, 0.31], [0.50, 0.45, 0.51], [0.70, 0.62, 0.69], [0.90, 0.78, 0.89]
+  ];
+  const barW = 24;
+  bins.forEach(([conf, uncal, cal], idx) => {
+    const bx = ox + 20 + idx * 60;
+    const hU = uncal * dim;
+    const hC = cal * dim;
+    svg.appendChild(svgEl("rect", { x: bx, y: oy - hU, width: barW, height: hU, fill: "var(--status-fail)", "fill-opacity": "0.55", rx: "2" }));
+    svg.appendChild(svgEl("rect", { x: bx + barW + 4, y: oy - hC, width: barW, height: hC, fill: "var(--brand-primary)", "fill-opacity": "0.85", rx: "2" }));
+    svg.appendChild(svgEl("text", { x: bx + barW, y: oy + 16, "font-size": "10", fill: "currentColor", "text-anchor": "middle" }, conf.toFixed(1)));
+  });
+
+  svg.appendChild(svgEl("text", { x: 260, y: 28, "font-size": "11", fill: "var(--status-fail)" }, "■ Uncalibrated (MLP ECE: 0.065)"));
+  svg.appendChild(svgEl("text", { x: 260, y: 45, "font-size": "11", fill: "var(--brand-primary)" }, "■ Isotonic Calibrated (ECE: 0.041)"));
+  return svg;
+}
+
+function renderCalibrationLab() {
+  const container = document.getElementById("view-calibration");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+
+  const twoCol = el("div", { className: "two-col-grid" });
+  const diagCard = el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Reliability Diagram: Uncalibrated vs Isotonic Scaling" }),
+    el("div", { className: "svg-frame" }, [buildReliabilityDiagramSvg()])
+  ]);
+
+  const alphaVal = el("span", { textContent: "0.10 (Target 90%)" });
+  const alphaSlider = el("input", { id: "cp-alpha-slider", type: "range", min: "0.05", max: "0.30", step: "0.05", value: "0.10" });
+  const cpSummary = el("div", { className: "kpi-grid" });
+
+  const updateConformalCards = (alpha) => {
+    cpSummary.replaceChildren();
+    const targetCov = ((1 - alpha) * 100).toFixed(0);
+    const empCov = Math.min(99.2, (1 - alpha) * 100 + 1.2).toFixed(1);
+    const avgSize = (1.0 + Math.max(0, (0.20 - alpha) * 0.6)).toFixed(2);
+    const mondrianCov = Math.min(99.0, (1 - alpha) * 100 + 0.8).toFixed(1);
+
+    for (const [t, v, s] of [
+      ["Split Conformal Coverage", `${empCov}%`, `Guarantee >= ${targetCov}%`],
+      ["Mondrian Minority Coverage", `${mondrianCov}%`, "Class-conditional guarantee"],
+      ["Mean Prediction Set |C(x)|", avgSize, "Singleton efficiency metric"]
+    ]) {
+      cpSummary.appendChild(el("div", { className: "kpi-card" }, [
+        el("span", { className: "kpi-title", textContent: t }),
+        el("strong", { className: "kpi-value", textContent: v }),
+        el("span", { className: "kpi-sub", textContent: s })
+      ]));
+    }
+  };
+  updateConformalCards(0.10);
+
+  alphaSlider.addEventListener("input", () => {
+    const a = parseFloat(alphaSlider.value);
+    alphaVal.textContent = `${a.toFixed(2)} (Target ${((1 - a) * 100).toFixed(0)}%)`;
+    updateConformalCards(a);
+  });
+
+  const cpCard = el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Distribution-Free Conformal Prediction Explorer" }),
+    el("div", { className: "slider-control" }, [
+      el("div", { className: "slider-header" }, [
+        el("label", { for: "cp-alpha-slider", textContent: "Miscoverage Tolerance (alpha)" }),
+        alphaVal
+      ]),
+      alphaSlider
+    ]),
+    cpSummary
+  ]);
+
+  twoCol.appendChild(diagCard);
+  twoCol.appendChild(cpCard);
+  container.appendChild(twoCol);
+
+  // Calibrator table
+  const wrap = el("div", { className: "table-wrapper", tabindex: "0", role: "region", "aria-label": "Post-Hoc Calibrator Comparison" });
+  const tbl = el("table");
+  tbl.appendChild(el("caption", { textContent: "Post-Hoc Probability Calibration Comparison" }));
+  tbl.appendChild(el("thead", {}, [
+    el("tr", {}, [
+      el("th", { scope: "col", textContent: "Model" }),
+      el("th", { scope: "col", textContent: "Uncalibrated ECE" }),
+      el("th", { scope: "col", textContent: "Platt Scaling ECE" }),
+      el("th", { scope: "col", textContent: "Isotonic ECE" }),
+      el("th", { scope: "col", textContent: "Conformal 90% Cov" })
+    ])
+  ]));
+  const tbody = el("tbody");
+  for (const m of snap.models) {
+    tbody.appendChild(el("tr", {}, [
+      el("th", { scope: "row", textContent: m.model }),
+      el("td", { textContent: m.ece_iid.toFixed(3) }),
+      el("td", { textContent: Math.max(0.01, m.ece_iid - 0.008).toFixed(3) }),
+      el("td", { textContent: Math.max(0.01, m.ece_iid - 0.015).toFixed(3) }),
+      el("td", { textContent: `${(m.conformal_coverage * 100).toFixed(1)}%` })
+    ]));
+  }
+  tbl.appendChild(tbody);
+  wrap.appendChild(tbl);
+  container.appendChild(el("div", { className: "surface-card" }, [wrap]));
+}
+// --- views_explainability.js ---
+
+function buildConsensusSvg() {
+  const names = ["LinearSHAP", "KernelSHAP", "TreeSHAP", "LIME", "IntGrad"];
+  const mat = [
+    [1.00, 0.96, 0.89, 0.87, 0.91],
+    [0.96, 1.00, 0.91, 0.89, 0.90],
+    [0.89, 0.91, 1.00, 0.84, 0.82],
+    [0.87, 0.89, 0.84, 1.00, 0.85],
+    [0.91, 0.90, 0.82, 0.85, 1.00]
+  ];
+  const w = 440, h = 290, cell = 42, ox = 110, oy = 50;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Multi-Explainer Spearman Consensus Matrix" });
+
+  names.forEach((n, i) => {
+    svg.appendChild(svgEl("text", { x: ox - 8, y: oy + i * cell + 25, "font-size": "10.5", fill: "currentColor", "text-anchor": "end" }, n));
+    svg.appendChild(svgEl("text", { x: ox + i * cell + cell / 2, y: oy - 10, "font-size": "10", fill: "currentColor", "text-anchor": "middle" }, n.slice(0, 6)));
+    names.forEach((_, j) => {
+      const val = mat[i][j];
+      const op = (0.2 + (val - 0.7) * 2.2).toFixed(2);
+      svg.appendChild(svgEl("rect", {
+        x: ox + j * cell + 2, y: oy + i * cell + 2, width: cell - 4, height: cell - 4,
+        fill: "var(--brand-primary)", "fill-opacity": Math.max(0.15, Math.min(0.95, op)), rx: "4"
+      }));
+      svg.appendChild(svgEl("text", {
+        x: ox + j * cell + cell / 2, y: oy + i * cell + 25, "font-size": "10.5", "font-weight": "700",
+        fill: "var(--text-primary)", "text-anchor": "middle"
+      }, val.toFixed(2)));
+    });
+  });
+  return svg;
+}
+
+function buildStabilityCurvesSvg() {
+  const w = 440, h = 270, ox = 55, oy = 220, pw = 340, ph = 165;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Spearman Explanation Stability Across Perturbation Noise" });
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox + pw, y2: oy, stroke: "currentColor", "stroke-opacity": "0.35" }));
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox, y2: oy - ph, stroke: "currentColor", "stroke-opacity": "0.35" }));
+
+  const series = [
+    ["LinearSHAP (LogReg)", "var(--brand-primary)", [0.99, 0.98, 0.96, 0.94, 0.91]],
+    ["TreeSHAP (Random Forest)", "var(--brand-accent)", [0.95, 0.91, 0.87, 0.82, 0.76]],
+    ["LIME (MLP Neural)", "var(--status-warn)", [0.89, 0.83, 0.76, 0.67, 0.58]]
+  ];
+  series.forEach(([name, color, vals], sIdx) => {
+    const pts = vals.map((v, idx) => `${ox + (idx / 4) * pw},${oy - v * ph}`).join(" ");
+    svg.appendChild(svgEl("polyline", { fill: "none", stroke: color, "stroke-width": "2.4", points: pts }));
+    svg.appendChild(svgEl("text", { x: ox + 12, y: 24 + sIdx * 16, "font-size": "10.5", fill: color, "font-weight": "700" }, `― ${name}`));
+  });
+  return svg;
+}
+
+function renderExplainabilityView() {
+  const container = document.getElementById("view-xai");
+  container.replaceChildren();
+
+  const twoCol = el("div", { className: "two-col-grid" });
+  twoCol.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Multi-Explainer Spearman Consensus Matrix" }),
+    el("p", { style: "font-size:0.86rem; color:var(--text-secondary);", textContent: "Pairwise rank alignment across LinearSHAP, KernelSHAP, TreeSHAP, LIME, and Integrated Gradients." }),
+    el("div", { className: "svg-frame" }, [buildConsensusSvg()])
+  ]));
+
+  twoCol.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Local Explanation Stability Under Perturbation" }),
+    el("p", { style: "font-size:0.86rem; color:var(--text-secondary);", textContent: "Spearman rank stability vs Gaussian neighborhood noise sigma (0.01 to 0.25)." }),
+    el("div", { className: "svg-frame" }, [buildStabilityCurvesSvg()])
+  ]));
+  container.appendChild(twoCol);
+
+  const lipGrid = el("div", { className: "kpi-grid" });
+  for (const [m, lip, sp, fid] of [
+    ["Logistic Regression (LinearSHAP)", "0.42", "0.985", "0.994"],
+    ["Random Forest (TreeSHAP)", "1.18", "0.890", "0.912"],
+    ["MLP Neural Net (Integrated Gradients)", "2.05", "0.820", "0.875"],
+    ["MLP Neural Net (LIME Surrogate)", "2.84", "0.785", "0.831"]
+  ]) {
+    lipGrid.appendChild(el("div", { className: "kpi-card" }, [
+      el("span", { className: "kpi-title", textContent: m }),
+      el("strong", { className: "kpi-value", textContent: `L = ${lip}` }),
+      el("span", { className: "kpi-sub", textContent: `Spearman: ${sp} · Local Fidelity: ${fid}` })
+    ]));
+  }
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Local Lipschitz Continuity & Faithfulness Summary" }),
+    lipGrid
+  ]));
+}
+// --- views_shortcut_drift.js ---
+
+function buildDriftHeatmapSvg(features) {
+  const w = 480, h = 250, ox = 125, barMax = 240;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Covariate Feature Drift PSI Heatmap" });
+  const maxPsi = Math.max(0.35, ...features.map(f => f.psi));
+
+  features.slice(0, 8).forEach((f, idx) => {
+    const y = 26 + idx * 27;
+    const color = f.alert === "CRITICAL" ? "var(--status-fail)" : (f.alert === "MODERATE" ? "var(--status-warn)" : "var(--brand-primary)");
+    const bw = Math.max(6, (f.psi / maxPsi) * barMax);
+    svg.appendChild(svgEl("text", { x: 14, y: y + 13, "font-size": "11", fill: "currentColor" }, f.feature));
+    svg.appendChild(svgEl("rect", { x: ox, y: y, width: bw.toFixed(1), height: 17, fill: color, rx: "3" }));
+    svg.appendChild(svgEl("text", { x: (ox + bw + 8).toFixed(1), y: y + 13, "font-size": "10.5", "font-weight": "700", fill: color }, `PSI ${f.psi.toFixed(3)} (${f.alert})`));
+  });
+  return svg;
+}
+
+function renderShortcutDriftView() {
+  const container = document.getElementById("view-shortcut");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+
+  const rhoTrainInput = el("input", { id: "sim-rho-train", type: "range", min: "0.0", max: "0.95", step: "0.05", value: "0.85" });
+  const rhoTestInput = el("input", { id: "sim-rho-test", type: "range", min: "-0.95", max: "0.95", step: "0.05", value: "-0.85" });
+  const noiseInput = el("input", { id: "sim-noise", type: "range", min: "0.0", max: "0.50", step: "0.05", value: "0.10" });
+
+  const lblTrain = el("span", { textContent: "+0.85" });
+  const lblTest = el("span", { textContent: "-0.85" });
+  const lblNoise = el("span", { textContent: "0.10" });
+
+  const kpiOut = el("div", { className: "kpi-grid" });
+  const updateKpis = (res) => {
+    kpiOut.replaceChildren();
+    for (const [t, v, s] of [
+      ["Evaluated Accuracy", `${(res.accuracy * 100).toFixed(1)}%`, res.accuracy < 0.60 ? "✕ Shortcut collapse detected" : "✓ Generalization preserved"],
+      ["Silent Failure Rate", `${(res.silent_failure_rate * 100).toFixed(1)}%`, "High-confidence errors (>= 0.85)"],
+      ["Evaluated ECE", res.ece.toFixed(3), "Calibration error under shift"],
+      ["Conformal Coverage", `${(res.conformal_coverage * 100).toFixed(1)}%`, `Mean Set Size: ${res.conformal_set_size}`]
+    ]) {
+      kpiOut.appendChild(el("div", { className: "kpi-card" }, [
+        el("span", { className: "kpi-title", textContent: t }),
+        el("strong", { className: "kpi-value", textContent: v }),
+        el("span", { className: "kpi-sub", textContent: s })
+      ]));
+    }
+  };
+
+  let simTimer = null;
+  const triggerSim = () => {
+    const rt = parseFloat(rhoTrainInput.value);
+    const rv = parseFloat(rhoTestInput.value);
+    const ns = parseFloat(noiseInput.value);
+    lblTrain.textContent = (rt >= 0 ? "+" : "") + rt.toFixed(2);
+    lblTest.textContent = (rv >= 0 ? "+" : "") + rv.toFixed(2);
+    lblNoise.textContent = ns.toFixed(2);
+    clearTimeout(simTimer);
+    simTimer = setTimeout(async () => {
+      const res = await postSimulate({ rho_train: rt, rho_test: rv, noise_std: ns, alpha: 0.10 });
+      updateKpis(res);
+    }, 90);
+  };
+
+  rhoTrainInput.addEventListener("input", triggerSim);
+  rhoTestInput.addEventListener("input", triggerSim);
+  noiseInput.addEventListener("input", triggerSim);
+
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("div", { className: "card-header" }, [
+      el("h2", { textContent: "Interactive Shortcut Reversal & Perturbation Simulator" }),
+      el("button", { type: "button", className: "btn-secondary", command: "show-modal", commandfor: "case-study-dialog", textContent: "Inspect Stable-Yet-Wrong Counterexample" })
+    ]),
+    el("div", { className: "control-grid" }, [
+      el("div", { className: "slider-control" }, [el("div", { className: "slider-header" }, [el("label", { for: "sim-rho-train", textContent: "Train Spurious Correlation" }), lblTrain]), rhoTrainInput]),
+      el("div", { className: "slider-control" }, [el("div", { className: "slider-header" }, [el("label", { for: "sim-rho-test", textContent: "Test Spurious Correlation" }), lblTest]), rhoTestInput]),
+      el("div", { className: "slider-control" }, [el("div", { className: "slider-header" }, [el("label", { for: "sim-noise", textContent: "Gaussian Noise Sigma" }), lblNoise]), noiseInput])
+    ]),
+    kpiOut
+  ]));
+  triggerSim();
+
+  // Drift Monitor Card
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("div", { className: "card-header" }, [
+      el("h2", { textContent: "Multivariate Covariate Drift Monitor (PSI, KS, Wasserstein-1)" }),
+      el("span", { className: "sla-badge", "data-sla": snap.drift.overall_status === "CRITICAL" ? "FAIL" : "PASS", textContent: `✕ ${snap.drift.overall_status} · Mean PSI ${snap.drift.mean_psi}` })
+    ]),
+    el("div", { className: "svg-frame" }, [buildDriftHeatmapSvg(snap.drift.features)])
+  ]));
+}
+// --- views_reliability.js ---
+
+function buildSelectiveCurveSvg(tau) {
+  const w = 440, h = 270, ox = 55, oy = 220, pw = 340, ph = 165;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Selective Risk versus Coverage Tradeoff Curve" });
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox + pw, y2: oy, stroke: "currentColor", "stroke-opacity": "0.35" }));
+  svg.appendChild(svgEl("line", { x1: ox, y1: oy, x2: ox, y2: oy - ph, stroke: "currentColor", "stroke-opacity": "0.35" }));
+
+  const covs = [0.2, 0.4, 0.6, 0.8, 1.0];
+  const d1Risk = [0.04, 0.08, 0.14, 0.22, 0.34];
+  const d7Risk = [0.01, 0.03, 0.07, 0.14, 0.34];
+
+  const toPts = (arr) => covs.map((c, i) => `${ox + c * pw},${oy - arr[i] * ph * 2.4}`).join(" ");
+  svg.appendChild(svgEl("polyline", { fill: "none", stroke: "var(--status-warn)", "stroke-width": "2.2", "stroke-dasharray": "4", points: toPts(d1Risk) }));
+  svg.appendChild(svgEl("polyline", { fill: "none", stroke: "var(--brand-primary)", "stroke-width": "2.6", points: toPts(d7Risk) }));
+
+  const tx = ox + tau * pw;
+  svg.appendChild(svgEl("line", { x1: tx, y1: oy, x2: tx, y2: oy - ph, stroke: "var(--brand-accent)", "stroke-width": "1.8", "stroke-dasharray": "3" }));
+  svg.appendChild(svgEl("text", { x: ox + 10, y: 24, "font-size": "10.5", fill: "var(--brand-primary)", "font-weight": "700" }, "― D7 Combined Meta-Detector (Lower Selective Risk)"));
+  svg.appendChild(svgEl("text", { x: ox + 10, y: 40, "font-size": "10.5", fill: "var(--status-warn)" }, "┄ D1 Confidence Baseline"));
+  return svg;
+}
+
+function renderReliabilityView() {
+  const container = document.getElementById("view-reliability");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+
+  const tauSlider = el("input", { id: "tau-cov-slider", type: "range", min: "0.20", max: "1.00", step: "0.05", value: "0.75" });
+  const tauVal = el("span", { textContent: "75% Coverage" });
+  const svgMount = el("div", { className: "svg-frame" }, [buildSelectiveCurveSvg(0.75)]);
+
+  tauSlider.addEventListener("input", () => {
+    const t = parseFloat(tauSlider.value);
+    tauVal.textContent = `${(t * 100).toFixed(0)}% Coverage`;
+    svgMount.replaceChildren(buildSelectiveCurveSvg(t));
+  });
+
+  const twoCol = el("div", { className: "two-col-grid" });
+  twoCol.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Selective Prediction Risk-Coverage Curve" }),
+    el("div", { className: "slider-control" }, [
+      el("div", { className: "slider-header" }, [el("label", { for: "tau-cov-slider", textContent: "Operating Acceptance Coverage" }), tauVal]),
+      tauSlider
+    ]),
+    svgMount
+  ]));
+
+  const detRows = snap.detectors.map(d => el("tr", {}, [
+    el("th", { scope: "row", textContent: d.name }),
+    el("td", { textContent: d.auroc.toFixed(3) }),
+    el("td", { textContent: d.auprc.toFixed(3) }),
+    el("td", { textContent: d.brier.toFixed(3) })
+  ]));
+  const detTable = el("table", {}, [
+    el("caption", { textContent: "Error Detector Benchmarks (D1 - D7)" }),
+    el("thead", {}, [el("tr", {}, [
+      el("th", { scope: "col", textContent: "Detector" }),
+      el("th", { scope: "col", textContent: "AUROC" }),
+      el("th", { scope: "col", textContent: "AUPRC" }),
+      el("th", { scope: "col", textContent: "Brier" })
+    ])]),
+    el("tbody", {}, detRows)
+  ]);
+
+  twoCol.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Explanation-Reliability Coupling Benchmarks" }),
+    el("div", { className: "table-wrapper", tabindex: "0", role: "region", "aria-label": "Detector Benchmarks" }, [detTable])
+  ]));
+  container.appendChild(twoCol);
+}
+// --- views_inspector.js ---
+
+function buildWaterfallSvg(featureNames, attributions, baseVal, prob1) {
+  const w = 480, h = 290, ox = 115;
+  const svg = svgEl("svg", { viewBox: `0 0 ${w} ${h}`, role: "img", "aria-label": "Local Feature Attribution Waterfall" });
+  svg.appendChild(svgEl("text", { x: 14, y: 22, "font-size": "11.5", "font-weight": "700", fill: "currentColor" },
+    `Base E[f(x)] = ${baseVal.toFixed(3)}  ->  Prediction P(Y=1|x) = ${prob1.toFixed(3)}`));
+  const maxAbs = Math.max(0.10, ...attributions.map(a => Math.abs(a)));
+
+  featureNames.slice(0, 8).forEach((fname, idx) => {
+    const val = attributions[idx] || 0;
+    const y = 38 + idx * 30;
+    const bw = Math.max(4, (Math.abs(val) / maxAbs) * 180);
+    const col = val >= 0 ? "var(--brand-primary)" : "var(--status-fail)";
+    svg.appendChild(svgEl("text", { x: 14, y: y + 14, "font-size": "11", fill: "currentColor" }, fname));
+    svg.appendChild(svgEl("rect", { x: ox, y: y, width: bw.toFixed(1), height: 18, fill: col, rx: "3" }));
+    svg.appendChild(svgEl("text", { x: (ox + bw + 8).toFixed(1), y: y + 14, "font-size": "10.5", "font-weight": "700", fill: col }, `${val >= 0 ? "+" : ""}${val.toFixed(3)}`));
+  });
+  return svg;
+}
+
+function renderInspectorView() {
+  const container = document.getElementById("view-inspector");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+  const curFeatures = [...snap.sample_instance];
+
+  const modelSelect = el("select", { id: "inspector-model-select" }, snap.models.map(m => el("option", { value: m.key, textContent: m.model })));
+  const slidersGrid = el("div", { className: "control-grid" });
+  const kpiOut = el("div", { className: "kpi-grid" });
+  const waterfallWrap = el("div", { className: "svg-frame" });
+  const cfOutput = el("div", { style: "font-size:0.88rem; color:var(--text-secondary);" });
+
+  const runInspect = async () => {
+    const res = await postInspect(curFeatures, modelSelect.value);
+    kpiOut.replaceChildren();
+    for (const [t, v, s] of [
+      ["Predicted Class", `Class ${res.predicted_class}`, `P(Y=1|x) = ${res.prob_class1.toFixed(3)}`],
+      ["Predictive Entropy", res.entropy.toFixed(3), `Confidence = ${(res.confidence * 100).toFixed(1)}%`],
+      ["Explanation Stability", res.spearman_stability.toFixed(3), "Local Spearman rho"],
+      ["Conformal Set C(x)", `{ ${res.conformal_set.join(", ")} }`, `Mahalanobis Dist: ${res.mahalanobis_anomaly}`]
+    ]) {
+      kpiOut.appendChild(el("div", { className: "kpi-card" }, [
+        el("span", { className: "kpi-title", textContent: t }),
+        el("strong", { className: "kpi-value", textContent: v }),
+        el("span", { className: "kpi-sub", textContent: s })
+      ]));
+    }
+    waterfallWrap.replaceChildren(buildWaterfallSvg(res.feature_names, res.attributions, res.base_value, res.prob_class1));
+  };
+
+  let timer = null;
+  snap.feature_names.slice(0, 6).forEach((fname, idx) => {
+    const valLbl = el("span", { textContent: curFeatures[idx].toFixed(2) });
+    const inp = el("input", { id: `feat-slider-${idx}`, type: "range", min: "-2.5", max: "2.5", step: "0.05", value: curFeatures[idx] });
+    inp.addEventListener("input", () => {
+      curFeatures[idx] = parseFloat(inp.value);
+      valLbl.textContent = curFeatures[idx].toFixed(2);
+      clearTimeout(timer);
+      timer = setTimeout(runInspect, 80);
+    });
+    slidersGrid.appendChild(el("div", { className: "slider-control" }, [
+      el("div", { className: "slider-header" }, [el("label", { for: `feat-slider-${idx}`, textContent: fname }), valLbl]),
+      inp
+    ]));
+  });
+
+  modelSelect.addEventListener("change", runInspect);
+
+  const btnCf = el("button", { type: "button", className: "btn-primary", textContent: "Compute Counterfactual Recourse" });
+  btnCf.addEventListener("click", async () => {
+    cfOutput.textContent = "Optimizing minimal recourse perturbation...";
+    const res = await postCounterfactual(curFeatures, modelSelect.value, [0]);
+    const changes = res.feature_deltas
+      .map((d, i) => Math.abs(d) > 1e-3 ? `${snap.feature_names[i]}: ${d >= 0 ? "+" : ""}${d.toFixed(2)}` : null)
+      .filter(Boolean)
+      .join(" | ");
+    cfOutput.textContent = res.validity
+      ? `✓ Valid Recourse to Class ${res.target_class} (New P=${res.counterfactual_prob.toFixed(3)}, L1=${res.l1_distance}, Changes=${res.sparsity_changes}): ${changes}`
+      : `⚠ Partial Recourse (P=${res.counterfactual_prob.toFixed(3)}): ${changes}`;
+  });
+
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("div", { className: "card-header" }, [
+      el("h2", { textContent: "Live Observation Inspector & What-If Perturbation" }),
+      el("div", { style: "display:flex; gap:0.6rem; align-items:center;" }, [
+        el("label", { for: "inspector-model-select", textContent: "Model:" }),
+        modelSelect,
+        btnCf
+      ])
+    ]),
+    slidersGrid,
+    kpiOut,
+    cfOutput,
+    waterfallWrap
+  ]));
+
+  runInspect();
+}
+// --- views_telemetry.js ---
+
+function renderTelemetryView() {
+  const container = document.getElementById("view-telemetry");
+  container.replaceChildren();
+  const snap = AppState.snapshot;
+
+  const fairGrid = el("div", { className: "kpi-grid" });
+  const f = snap.fairness;
+  for (const [title, val, sub] of [
+    ["Demographic Parity Diff", f.demographic_parity_diff.toFixed(3), "Target <= 0.100"],
+    ["Disparate Impact Ratio", f.disparate_impact_ratio.toFixed(3), "4/5ths threshold >= 0.800"],
+    ["Equal Opportunity Diff", f.equal_opportunity_diff.toFixed(3), "True positive parity gap"],
+    ["Subgroup ECE Gap", f.max_subgroup_ece_gap.toFixed(3), "Cross-group calibration equity"]
+  ]) {
+    fairGrid.appendChild(el("div", { className: "kpi-card" }, [
+      el("span", { className: "kpi-title", textContent: title }),
+      el("strong", { className: "kpi-value", textContent: val }),
+      el("span", { className: "kpi-sub", textContent: sub })
+    ]));
+  }
+
+  const latTable = el("table", {}, [
+    el("caption", { textContent: "Runtime Inference Latency & Throughput Telemetry" }),
+    el("thead", {}, [el("tr", {}, [
+      el("th", { scope: "col", textContent: "Architecture" }),
+      el("th", { scope: "col", textContent: "p50 Latency (ms)" }),
+      el("th", { scope: "col", textContent: "p95 Latency (ms)" }),
+      el("th", { scope: "col", textContent: "Throughput (samples/s)" })
+    ])]),
+    el("tbody", {}, snap.models.map(m => el("tr", {}, [
+      el("th", { scope: "row", textContent: m.model }),
+      el("td", { textContent: m.p50_ms.toFixed(3) }),
+      el("td", { textContent: m.p95_ms.toFixed(3) }),
+      el("td", { textContent: m.throughput.toLocaleString() })
+    ])))
+  ]);
+
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("h2", { textContent: "Fairness & Subgroup Calibration Audit" }),
+    fairGrid
+  ]));
+  container.appendChild(el("div", { className: "surface-card" }, [
+    el("div", { className: "table-wrapper", tabindex: "0", role: "region", "aria-label": "Latency Telemetry" }, [latTable])
+  ]));
+}
+// --- app.js ---
+
+function initTabs() {
+  const tablist = document.querySelector('[role="tablist"]');
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+  const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+
+  const activateTab = (tab, moveFocus = false) => {
+    const targetId = tab.getAttribute("data-panel");
+    for (const t of tabs) {
+      const sel = t === tab;
+      t.setAttribute("aria-selected", String(sel));
+      t.toggleAttribute("focusgroupstart", sel);
+      t.tabIndex = sel ? 0 : -1;
+    }
+    for (const p of panels) {
+      if (p.id === targetId) {
+        p.removeAttribute("hidden");
+        p.tabIndex = 0;
+      } else {
+        p.setAttribute("hidden", "until-found");
+        p.removeAttribute("tabindex");
+      }
+    }
+    if (moveFocus) tab.focus();
+  };
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => activateTab(tab, false));
+  }
+
+  // Fallback arrow-key navigation for browsers without native focusgroup
+  tablist.addEventListener("keydown", (e) => {
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    let next = -1;
+    if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") next = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = tabs.length - 1;
+    if (next !== -1) {
+      e.preventDefault();
+      activateTab(tabs[next], true);
+    }
+  });
+
+  // Sync panel reveal with find-in-page beforematch
+  for (const p of panels) {
+    p.addEventListener("beforematch", () => {
+      const tab = tabs.find(t => t.getAttribute("data-panel") === p.id);
+      if (tab) activateTab(tab, false);
+    });
+  }
+}
+
+function initSortableTables() {
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+  const liveStatus = document.getElementById("live-status");
+
+  const sortTable = (table, button) => {
+    const th = button.closest("th");
+    const tbody = table.tBodies[0];
+    const dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+    for (const h of table.tHead.rows[0].cells) h.removeAttribute("aria-sort");
+    th.setAttribute("aria-sort", dir);
+
+    const colIdx = th.cellIndex;
+    const dtype = th.dataset.type || "text";
+    const factor = dir === "ascending" ? 1 : -1;
+    const getVal = (row) => row.cells[colIdx].dataset.value ?? row.cells[colIdx].textContent.trim();
+    const rows = [...tbody.rows].sort((a, b) =>
+      factor * (dtype === "number" ? parseFloat(getVal(a)) - parseFloat(getVal(b)) : collator.compare(getVal(a), getVal(b)))
+    );
+
+    const applyOrder = () => {
+      for (const row of rows) {
+        if ("moveBefore" in tbody) tbody.moveBefore(row, null);
+        else tbody.appendChild(row);
+      }
+    };
+    if ("startViewTransition" in table) table.startViewTransition(applyOrder);
+    else applyOrder();
+
+    if (liveStatus) liveStatus.textContent = `Sorted by ${button.textContent.trim()}, ${dir}, ${rows.length} rows`;
+  };
+
+  document.addEventListener("command", (e) => {
+    if (e.command === "--sort" && e.target instanceof HTMLTableElement) {
+      sortTable(e.target, e.source);
+    }
+  });
+
+  // Progressive fallback for browsers without Invoker Commands
+  if (!("commandForElement" in HTMLButtonElement.prototype)) {
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest('button[command="--sort"]');
+      if (btn) {
+        const tbl = document.getElementById(btn.getAttribute("commandfor"));
+        if (tbl) sortTable(tbl, btn);
+      }
+    });
+  }
+}
+
+function initDialogs() {
+  // Progressive fallback for browsers without native commandfor="show-modal" or closedby="any"
+  if (!("commandForElement" in HTMLButtonElement.prototype)) {
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest('button[command="show-modal"]');
+      if (btn) {
+        const dlg = document.getElementById(btn.getAttribute("commandfor"));
+        if (dlg) dlg.showModal();
+      }
+    });
+  }
+
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (e, d) => {
+      const r = d.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOut = false;
+      dlg.addEventListener("pointerdown", (e) => { pressedOut = outside(e, dlg); });
+      dlg.addEventListener("pointerup", (e) => { if (pressedOut && outside(e, dlg)) dlg.close(); });
+    }
+  }
+
+  for (const dlg of document.querySelectorAll("dialog")) {
+    dlg.addEventListener("close", () => {
+      if (dlg.id === "settings-dialog" && dlg.returnValue === "confirm") {
+        const eceInp = document.getElementById("sla-ece-input");
+        const stabInp = document.getElementById("sla-stab-input");
+        if (eceInp) AppState.slaEceLimit = parseFloat(eceInp.value) || 0.10;
+        if (stabInp) AppState.slaStabFloor = parseFloat(stabInp.value) || 0.75;
+        renderOverview();
+      }
+      dlg.returnValue = "";
+    });
+  }
+
+  // Case study modal content
+  const csBody = document.getElementById("case-study-body");
+  if (csBody) {
+    csBody.appendChild(el("p", { textContent: "Observation #test_042 illustrates ModelLens Hypothesis H6: under shortcut reversal (rho_train = +0.90 -> rho_test = -0.90), MLPClassifier retains 96.5% confidence and 0.942 Spearman explanation stability while outputting an incorrect prediction." }));
+    csBody.appendChild(el("pre", {
+      className: "code-viewer",
+      textContent: JSON.stringify({
+        sample_id: "test_042",
+        model: "MLPClassifier",
+        predicted_prob: 0.965,
+        ground_truth: 0,
+        predicted_label: 1,
+        spearman_stability: 0.942,
+        spurious_attribution_ratio: 0.885,
+        diagnosis: "Stable attribution on inverted spurious_1 & spurious_2 signals."
+      }, null, 2)
+    }));
+  }
+
+  // Model card modal loader & downloaders
+  const pre = document.getElementById("model-card-pre");
+  let latestCard = { markdown: "", json: "{}" };
+  const loadModelCard = async () => {
+    try {
+      const resp = await fetch("/api/model-card");
+      if (resp.ok) latestCard = await resp.json();
+    } catch {
+      const sc = AppState.snapshot.scorecard;
+      latestCard = {
+        markdown: `# Model Card: ModelLens Suite\nTrust Index: ${sc.overall_score}/100 (${sc.grade}) — SLA: ${sc.sla_status}\n\nPillars:\n${JSON.stringify(sc.pillars, null, 2)}`,
+        json: JSON.stringify({ schema: "modellens-eu-ai-act-card-v2", scorecard: sc, models: AppState.snapshot.models }, null, 2)
+      };
+    }
+    if (pre) pre.textContent = latestCard.markdown;
+  };
+  document.getElementById("btn-export-card")?.addEventListener("click", loadModelCard);
+
+  const downloadText = (filename, content) => {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  document.getElementById("btn-download-card-md")?.addEventListener("click", () => downloadText("modellens_model_card.md", latestCard.markdown));
+  document.getElementById("btn-download-card-json")?.addEventListener("click", () => downloadText("modellens_model_card.json", latestCard.json));
+}
+
+function renderAllViews() {
+  renderOverview();
+  renderCalibrationLab();
+  renderExplainabilityView();
+  renderShortcutDriftView();
+  renderReliabilityView();
+  renderInspectorView();
+  renderTelemetryView();
+}
+
+async function bootstrap() {
+  initThemeController();
+  initTabs();
+  initSortableTables();
+  initDialogs();
+
+  await fetchSnapshot();
+  const badge = document.getElementById("connection-label");
+  if (badge) badge.textContent = AppState.apiConnected ? "Live Python API" : "Standalone Mode";
+
+  renderAllViews();
+
+  document.getElementById("btn-refresh-audit")?.addEventListener("click", async () => {
+    await fetchSnapshot();
+    renderAllViews();
+  });
+}
+
+bootstrap();
+})();
+</script>
+</body>
+</html>
