@@ -1,3 +1,27 @@
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes reveal-tab-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes hide-tab-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
 @layer components {
   button, .btn-primary, .btn-secondary, .btn-icon {
     font: inherit;
@@ -5,8 +29,8 @@
     border-radius: var(--radius-sm);
     min-block-size: 2.35rem;
     padding-block: 0.45rem;
-    padding-inline: 0.95rem;
-    font-size: 0.88rem;
+    padding-inline: 0.9rem;
+    font-size: 0.86rem;
     font-weight: 650;
     border: 1px solid var(--border-strong);
     background: var(--bg-surface-elevated);
@@ -28,6 +52,11 @@
     background: var(--brand-primary);
     color: var(--brand-primary-ink);
     border-color: var(--brand-primary);
+  }
+
+  .btn-secondary.is-active {
+    border-color: var(--brand-primary);
+    background: color-mix(in oklab, var(--bg-surface-elevated) 84%, var(--brand-primary) 16%);
   }
 
   .btn-icon {
@@ -62,7 +91,7 @@
     border-color: var(--status-fail);
   }
 
-  /* Accessible Tablist */
+  /* Accessible Scrollable Tablist with Scroll-Driven Edge Fades */
   .tabs-shell {
     display: flex;
     flex-direction: column;
@@ -72,14 +101,34 @@
   .tablist {
     display: flex;
     overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: 2.25rem;
+    scrollbar-width: none;
     gap: 0.25rem;
     border-block-end: 1px solid var(--border-subtle);
-    scrollbar-width: thin;
+    --fade-size: 2.5rem;
+    --fade-dir: right;
+    --fade-start-pos: 0;
+    --fade-end-pos: 100%;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: reveal-tab-fade-start linear both, hide-tab-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+
+    &:dir(rtl) {
+      --fade-dir: left;
+      --fade-start-pos: 100%;
+      --fade-end-pos: 0;
+    }
   }
 
   [role="tab"] {
     position: relative;
-    flex: 0 0 auto;
+    flex: none;
+    scroll-snap-align: start;
     background: transparent;
     border: 0;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
@@ -99,7 +148,7 @@
     }
   }
 
-  /* Stacked single-cell grid so hidden="until-found" panels do not add layout gap */
+  /* Stacked single-cell grid so hidden="until-found" panels add zero gap */
   .panels-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -143,7 +192,7 @@
   }
 
   .kpi-value {
-    font-size: clamp(1.35rem, 6cqi, 1.85rem);
+    font-size: clamp(1.32rem, 6cqi, 1.82rem);
     font-weight: 800;
     color: var(--text-primary);
   }
@@ -175,13 +224,31 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
+    gap: 0.65rem;
+  }
+
+  .card-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 0.5rem;
+  }
+
+  .audit-callout {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    border-inline-start: 4px solid var(--brand-primary);
+    font-size: 0.88rem;
+    color: var(--text-secondary);
   }
 
   /* Responsive & Sortable Semantic Tables */
   .table-wrapper {
-    overflow-x: auto;
+    overflow: auto;
     max-inline-size: 100%;
+    max-block-size: min(480px, 75dvh);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-sm);
     container-type: inline-size;
@@ -189,6 +256,7 @@
 
   table {
     inline-size: 100%;
+    min-inline-size: 560px;
     border-collapse: separate;
     border-spacing: 0;
     font-size: 0.88rem;
@@ -215,7 +283,14 @@
     font-weight: 700;
     position: sticky;
     inset-block-start: 0;
+    z-index: 2;
+  }
+
+  tbody th {
+    position: sticky;
+    inset-inline-start: 0;
     z-index: 1;
+    background: var(--bg-surface);
   }
 
   thead th:has(> button) {
@@ -230,34 +305,83 @@
     background: transparent;
     padding: 0.65rem 0.85rem;
     font-weight: 700;
+    min-block-size: 2.5rem;
   }
 
-  th[aria-sort="ascending"] > button::after {
-    content: " ▲";
+  .sort-indicator::after {
+    content: "⇅";
+    opacity: 0.38;
+    font-size: 0.78em;
+  }
+
+  th[aria-sort="ascending"] .sort-indicator::after {
+    content: "▲";
+    opacity: 1;
     color: var(--brand-primary);
   }
 
-  th[aria-sort="descending"] > button::after {
-    content: " ▼";
+  th[aria-sort="descending"] .sort-indicator::after {
+    content: "▼";
+    opacity: 1;
     color: var(--brand-primary);
   }
 
-  tbody tr:hover {
+  tbody tr {
+    view-transition-name: match-element;
+  }
+
+  tbody tr:hover, tbody tr:hover th {
     background: var(--bg-surface-elevated);
   }
 
-  /* Interactive Sliders & Controls */
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+
+  @container (width < 520px) {
+    table {
+      min-inline-size: 0;
+    }
+    table, thead, tbody, tr, th, td {
+      display: block;
+    }
+    thead {
+      display: none;
+    }
+    tbody tr {
+      margin: 0.65rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+    }
+    tbody th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--bg-surface-elevated);
+    }
+    td::before {
+      content: attr(data-label) ": ";
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+  }
+
+  /* Accessible Cross-Browser Range Sliders & Native Switches */
   .control-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.85rem;
   }
 
   .slider-control {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    padding: 0.75rem;
+    gap: 0.3rem;
+    padding: 0.75rem 0.85rem;
     border-radius: var(--radius-sm);
     background: var(--bg-surface-elevated);
     border: 1px solid var(--border-subtle);
@@ -266,13 +390,122 @@
   .slider-header {
     display: flex;
     justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
     font-size: 0.84rem;
     font-weight: 650;
   }
 
   .slider-control input[type="range"] {
+    --slider-track-size: 0.45rem;
+    --slider-thumb-size: 1.15rem;
+    --slider-track-radius: 999px;
+    --slider-thumb-radius: 50%;
+    --slider-track-color: var(--slider-track);
+    --slider-fill-color: var(--brand-primary);
+    --slider-thumb-color: var(--brand-primary);
+    --slider-direction: to right;
+    --attr-min: attr(min type(<number>), 0);
+    --attr-max: attr(max type(<number>), 100);
+    --control-value: attr(value type(<number>), 50);
+    --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+
+    appearance: none;
     inline-size: 100%;
-    min-block-size: 1.5rem;
+    block-size: 2.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+
+    &:dir(rtl) {
+      --slider-direction: to left;
+    }
+  }
+
+  @supports not (opacity: progress(1, 0, 100)) {
+    .slider-control input[type="range"] {
+      --slider-progress: calc(
+        (var(--control-value) - var(--attr-min)) / max(0.0001, (var(--attr-max) - var(--attr-min))) * 100%
+      );
+    }
+  }
+
+  .slider-control input[type="range"]::-webkit-slider-runnable-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: linear-gradient(
+      var(--slider-direction),
+      var(--slider-fill-color) var(--slider-progress),
+      var(--slider-track-color) var(--slider-progress)
+    );
+  }
+
+  .slider-control input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+    border: 2px solid var(--bg-surface);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+  }
+
+  .slider-control input[type="range"]::-moz-range-track {
+    block-size: var(--slider-track-size);
+    border: 0;
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-track-color);
+  }
+
+  .slider-control input[type="range"]::-moz-range-progress {
+    block-size: var(--slider-track-size);
+    border-radius: var(--slider-track-radius);
+    background: var(--slider-fill-color);
+  }
+
+  .slider-control input[type="range"]::-moz-range-thumb {
+    inline-size: var(--slider-thumb-size);
+    block-size: var(--slider-thumb-size);
+    border: 2px solid var(--bg-surface);
+    border-radius: var(--slider-thumb-radius);
+    background: var(--slider-thumb-color);
+  }
+
+  .slider-control input[type="range"]:focus-visible {
+    outline: 3px solid var(--brand-accent);
+    outline-offset: 2px;
+  }
+
+  .switch-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"][switch] {
+    accent-color: var(--brand-primary);
+    margin: 0;
+    inline-size: 1.85rem;
+    block-size: 1.05rem;
+    cursor: pointer;
+  }
+
+  .delta-pos {
+    color: var(--status-pass);
+    font-weight: 700;
+  }
+
+  .delta-neg {
+    color: var(--status-fail);
+    font-weight: 700;
   }
 
   /* Chart containers */
@@ -293,7 +526,7 @@
   /* Native Dialog Modal Styles */
   dialog {
     margin: auto;
-    inline-size: min(92vw, 720px);
+    inline-size: min(92vw, 740px);
     max-block-size: 86dvb;
     padding: 0;
     border: 1px solid var(--border-strong);
@@ -379,7 +612,7 @@
   }
 
   .form-grid input, select {
-    padding: 0.45rem 0.65rem;
+    padding: 0.42rem 0.65rem;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-strong);
     background: var(--bg-surface-elevated);
