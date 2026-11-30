@@ -75,14 +75,34 @@ class EnergyOODDetector:
         self.model = model
         self.temperature = temperature
 
-    def score(self, X: List[List[float]]) -> List[float]:
+    def _extract_binary_logits(self, X: List[List[float]]) -> List[List[float]]:
+        if hasattr(self.model, "predict_logits"):
+            raw = self.model.predict_logits(X)
+            return [[-0.5 * z, 0.5 * z] for z in raw]
+        if getattr(self.model, "weights", None) is not None:
+            w = self.model.weights
+            b = getattr(self.model, "bias", 0.0)
+            return [
+                [-0.5 * (sum(wj * xj for wj, xj in zip(w, row)) + b),
+                  0.5 * (sum(wj * xj for wj, xj in zip(w, row)) + b)]
+                for row in X
+            ]
         probs = self.model.predict_proba(X)
-        scores = []
+        out = []
         for p in probs:
-            # Convert probabilities back to pseudo-logits centered at 0
-            logits = [math.log(max(1e-12, min(1.0 - 1e-12, pc))) for pc in p]
+            p1 = max(1e-6, min(1.0 - 1e-6, p[1]))
+            z = math.log(p1 / (1.0 - p1))
+            out.append([-0.5 * z, 0.5 * z])
+        return out
+
+    def score(self, X: List[List[float]]) -> List[float]:
+        logit_pairs = self._extract_binary_logits(X)
+        scores = []
+        for logits in logit_pairs:
             max_l = max(logits)
-            energy = -self.temperature * (max_l + math.log(sum(math.exp((l - max_l) / self.temperature) for l in logits)))
+            energy = -self.temperature * (
+                max_l + math.log(sum(math.exp((l - max_l) / self.temperature) for l in logits))
+            )
             scores.append(energy)
         return scores
 
